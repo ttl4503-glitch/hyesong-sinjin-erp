@@ -12,7 +12,11 @@
 
 - **Vercel** — 앱 호스팅 (Next.js, 계정: ttl4503-5940)
 - **Neon** — PostgreSQL DB (Vercel과 연동되어 자동으로 연결됨)
-- 코드를 고친 뒤 다시 배포하려면 이 폴더에서: `npx vercel deploy --prod`
+- **자동 배포**: GitHub `master` 브랜치에 올라가면 Vercel이 자동으로 배포해요
+  (Vercel 프로젝트 → Settings → Git 에서 이 저장소가 연결되어 있어야 해요).
+  다른 브랜치는 `vercel.json`의 `ignoreCommand` 설정으로 빌드하지 않아요 — 빌드할 때
+  `prisma db push`가 실제 DB 스키마를 바꾸기 때문에, 테스트 브랜치가 운영 DB를 건드리지 않게 막아둔 거예요.
+- 수동으로 배포하려면 이 폴더에서: `npx vercel deploy --prod`
   (배포할 때마다 빌드 과정에서 DB 스키마도 최신 상태로 자동 동기화돼요)
 
 ## 로컬 컴퓨터에서 개발/테스트하려면
