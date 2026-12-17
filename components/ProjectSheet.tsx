@@ -27,16 +27,17 @@ const RECEIPT_TYPES = ["장비", "자재", "식대", "참", "운반비", "외주
 const TAX_INVOICE_TYPES = ["장비", "자재", "운반비", "외주비", "잡자재"];
 const VENDOR_TYPES = ["장비", "자재", "식대", "운반비", "외주비", "잡자재"];
 // 금액 = 수량 × 단가 로 자동 계산되는 항목들.
-const RATE_TYPES = ["관리자", "인력", "장비", "외주비"];
+const RATE_TYPES = ["관리자", "인력", "장비"];
 // 이름·직종·공수·단가로 입력하는 사람 항목.
 const PERSON_TYPES = ["관리자", "인력"];
 // 단가를 넣으면 수량 × 단가로 금액을 계산하고, 단가 없이 금액만 넣어도 되는 항목.
-const OPTIONAL_RATE_TYPES = ["자재"];
+const OPTIONAL_RATE_TYPES = ["자재", "외주비"];
 // 금액과 업체명만 입력하는 항목 (수량·규격·단가 칸 없음).
 const AMOUNT_ONLY_TYPES = ["운반비"];
 // 일일 입력에서 항목별 칸 너비 (globals.css의 .wi-w-* 참고)
 const FIELD_WIDTH: Record<string, Record<string, string>> = {
   자재: { qty: "wi-w-sm", unit: "wi-w-sm", rate: "wi-w-md", amount: "wi-w-lg" },
+  외주비: { qty: "wi-w-sm", unit: "wi-w-sm", rate: "wi-w-md", amount: "wi-w-lg" },
   운반비: { amount: "wi-w-xl", vendor: "wi-w-xxl" },
 };
 
@@ -1542,9 +1543,8 @@ export default function ProjectSheet({
                                     />
                                   </label>
                                 ) : null;
-                                if (r.type === "외주비") return [rateField, qtyField, unitField, amountField, vendorField];
                                 if (AMOUNT_ONLY_TYPES.includes(r.type)) return [amountField, vendorField];
-                                return r.type === "자재"
+                                return r.type === "자재" || r.type === "외주비"
                                   ? [qtyField, unitField, rateField, amountField, vendorField]
                                   : [unitField, qtyField, rateField, amountField, vendorField];
                               })()}
