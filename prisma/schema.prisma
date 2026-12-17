@@ -136,6 +136,8 @@ model LaborLog {
   note       String    @default("")
   vendor     String    @default("") // 업체명 (자재/식대/운반비 등)
   taxInvoice Boolean   @default(false)
+  // 마지막으로 입력·수정한 시각 — 단가 자동 불러오기에서 "가장 최근 값"을 고를 때 사용
+  updatedAt  DateTime  @default(now()) @updatedAt
   deletedAt  DateTime? // 휴지통 (관리자 복구 가능) — null이면 정상
   workItemId String?
   workItem   WorkItem? @relation(fields: [workItemId], references: [id], onDelete: SetNull)

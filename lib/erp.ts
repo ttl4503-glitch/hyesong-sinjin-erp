@@ -75,6 +75,7 @@ export interface LaborLog {
   taxInvoice: boolean;
   workItemId: string | null;
   receipt?: { id: string } | null;
+  updatedAt?: string;
   source?: string;
   checkInAt?: string | null;
   checkOutAt?: string | null;
@@ -161,29 +162,30 @@ export function getWorkItemProgress(p: Project, itemId: string) {
   return { invested, budget, pct };
 }
 
+// 이름(항목명)별로 가장 최근에 입력·수정한 기록의 단가·직종 등을 돌려준다.
+// "최근" = 마지막으로 저장(입력 또는 수정)한 시각 → 같으면 투입 날짜 → 같으면 등록 순서.
+// 그래서 단가를 고쳐 저장하면 다음 입력부터 고친 단가가 불려온다.
 export function getKnownNames(projects: Project[]) {
-  const map = new Map<string, { type: string; rate: number; unit: string; vendor: string; jobType: string }>();
-  projects.forEach((pr) => {
-    (pr.laborLogs || []).forEach((l) => {
-      if (l.name) {
-        map.set(l.name, {
-          type: l.type,
-          rate: l.rate || 0,
-          unit: l.unit || "",
-          vendor: l.vendor || "",
-          jobType: l.jobType || "",
-        });
-      }
+  const logs = projects.flatMap((pr) => pr.laborLogs || []).filter((l) => l.name);
+  logs.sort(
+    (a, b) =>
+      (a.updatedAt || "").localeCompare(b.updatedAt || "") ||
+      (a.date || "").localeCompare(b.date || "") ||
+      a.id.localeCompare(b.id)
+  );
+  const map = new Map<string, { name: string; type: string; rate: number; unit: string; vendor: string; jobType: string }>();
+  logs.forEach((l) => {
+    // 같은 이름이 인력·장비 등 다른 항목에 있을 수 있어 항목+이름으로 구분
+    map.set(`${l.type}||${l.name}`, {
+      name: l.name,
+      type: l.type,
+      rate: l.rate || 0,
+      unit: l.unit || "",
+      vendor: l.vendor || "",
+      jobType: l.jobType || "",
     });
   });
-  return Array.from(map.entries()).map(([name, info]) => ({
-    name,
-    type: info.type,
-    rate: info.rate,
-    unit: info.unit,
-    vendor: info.vendor,
-    jobType: info.jobType,
-  }));
+  return Array.from(map.values());
 }
 
 export function getKnownJobTypes(projects: Project[]) {

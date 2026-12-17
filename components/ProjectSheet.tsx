@@ -102,7 +102,7 @@ const DEFAULT_UNIT: Record<string, string> = {
   관리자: "공수",
   인력: "공수",
   장비: "공수",
-  자재: "개",
+  자재: "",
   식대: "건",
   참: "건",
   운반비: "건",
@@ -447,7 +447,7 @@ export default function ProjectSheet({
     setLogForm((f) => {
       const next = { ...f, name };
       const known = getKnownNames(allProjects).find((k) => k.name === name && k.type === f.type);
-      if (known && RATE_TYPES.includes(f.type) && known.rate) {
+      if (known && (RATE_TYPES.includes(f.type) || OPTIONAL_RATE_TYPES.includes(f.type)) && known.rate) {
         next.rate = String(known.rate);
       }
       if (known && PERSON_TYPES.includes(f.type) && known.jobType) {
@@ -636,7 +636,7 @@ export default function ProjectSheet({
           const known = getKnownNames(allProjects).find(
             (k) => k.name === value && k.type === r.type
           );
-          if (known && RATE_TYPES.includes(r.type) && known.rate) {
+          if (known && (RATE_TYPES.includes(r.type) || OPTIONAL_RATE_TYPES.includes(r.type)) && known.rate) {
             next.rate = known.rate;
             next.amount = (Number(next.qty) || 0) * known.rate;
           }
@@ -1537,7 +1537,7 @@ export default function ProjectSheet({
                                   </label>
                                 ) : null;
                                 return r.type === "자재"
-                                  ? [rateField, qtyField, amountField, vendorField, unitField]
+                                  ? [rateField, qtyField, unitField, amountField, vendorField]
                                   : [unitField, qtyField, rateField, amountField, vendorField];
                               })()}
                               {selectableWorkItems.length > 0 && (
