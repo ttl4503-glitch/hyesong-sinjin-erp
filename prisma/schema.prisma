@@ -19,6 +19,7 @@ model Project {
   memo             String   @default("")
   completed        Boolean  @default(false)
   isFixedSite      Boolean  @default(false) // 고정 현장이면 QR 출역 시 출퇴근 시각 기록
+  qrEnabled        Boolean  @default(true) // false면 QR 출역을 받지 않음 (완료된 공사도 받지 않음)
   workItemsTotal   Float    @default(0)
   workItemsFileName String?
   sortOrder        Int      @default(0) // 진행중 공사 목록 순서 (작을수록 위)

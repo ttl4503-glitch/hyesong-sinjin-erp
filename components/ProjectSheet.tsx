@@ -428,6 +428,20 @@ export default function ProjectSheet({
     }
   }
 
+  const [qrSaving, setQrSaving] = useState(false);
+  async function updateQrSetting(patch: { isFixedSite?: boolean; qrEnabled?: boolean }) {
+    if (!project) return;
+    setQrSaving(true);
+    try {
+      const updated = await api.updateProject(project.id, patch);
+      onProjectUpdated(updated);
+    } catch (e: any) {
+      alert(e.message || "QR 설정 저장 중 오류가 발생했어요.");
+    } finally {
+      setQrSaving(false);
+    }
+  }
+
   async function handleToggleCompleted(completed: boolean) {
     if (!project) return;
     if (!confirm(completed ? "이 공사를 완료 처리할까요?" : "이 공사를 진행중으로 되돌릴까요?")) return;
@@ -2366,6 +2380,81 @@ export default function ProjectSheet({
             {!qrScriptReady && (
               <div style={{ fontSize: 12, color: "#8a8371", marginTop: 8 }}>QR 불러오는 중...</div>
             )}
+
+            {(() => {
+              const qrOn = project.qrEnabled !== false;
+              const accepting = qrOn && !project.completed;
+              const row: React.CSSProperties = {
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                padding: "10px 0",
+                borderTop: "1px solid var(--line)",
+                textAlign: "left",
+              };
+              const toggle = (on: boolean, onClick: () => void, disabled = false) => (
+                <button
+                  type="button"
+                  disabled={qrSaving || disabled}
+                  onClick={onClick}
+                  style={{
+                    flex: "0 0 auto",
+                    minWidth: 64,
+                    padding: "7px 12px",
+                    borderRadius: 20,
+                    border: "1px solid " + (on ? "#3f6f52" : "var(--line)"),
+                    background: on ? "#3f6f52" : "#fff",
+                    color: on ? "#fff" : "#6b6455",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    cursor: qrSaving || disabled ? "default" : "pointer",
+                    opacity: disabled ? 0.5 : 1,
+                  }}
+                >
+                  {on ? "켜짐" : "꺼짐"}
+                </button>
+              );
+              return (
+                <div style={{ marginTop: 16 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, textAlign: "left", marginBottom: 4 }}>QR 출역 관리</div>
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      textAlign: "left",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      marginBottom: 6,
+                      background: accepting ? "#dfe9dd" : "#f3e0d6",
+                      color: accepting ? "var(--sinjin)" : "var(--danger)",
+                    }}
+                  >
+                    {accepting
+                      ? "지금 이 QR로 출역을 받고 있어요."
+                      : project.completed
+                      ? "완료된 공사라서 QR 출역을 받지 않아요. 진행중으로 되돌리면 다시 받아요."
+                      : "QR 받기가 꺼져 있어서 QR을 찍어도 기록되지 않아요."}
+                  </div>
+                  <div style={row}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>QR 받기</div>
+                      <div style={{ fontSize: 11.5, color: "#8a8371" }}>끄면 이 QR을 찍어도 출역이 기록되지 않아요</div>
+                    </div>
+                    {toggle(qrOn, () => updateQrSetting({ qrEnabled: !qrOn }))}
+                  </div>
+                  <div style={row}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>고정 현장 (출근 + 퇴근)</div>
+                      <div style={{ fontSize: 11.5, color: "#8a8371" }}>
+                        켜면 퇴근 버튼이 생기고, 오후 1시 전 퇴근은 0.5공수 · 이후는 1공수.
+                        끄면 출근만 찍고 1공수로 등록돼요
+                      </div>
+                    </div>
+                    {toggle(!!project.isFixedSite, () => updateQrSetting({ isFixedSite: !project.isFixedSite }))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

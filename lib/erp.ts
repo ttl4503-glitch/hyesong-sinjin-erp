@@ -99,6 +99,7 @@ export interface Project {
   memo: string;
   completed: boolean;
   isFixedSite?: boolean;
+  qrEnabled?: boolean;
   workItemsTotal: number;
   workItemsFileName: string | null;
   sortOrder: number;

@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 
 // 공개 API (로그인 불필요) — 현장 QR을 찍은 작업자/장비기사용.
 
+const CLOSED_MESSAGE = "이 현장은 QR 출역을 받지 않아요. 현장 관리자에게 문의하세요.";
+
 // GET /api/checkin?site=<projectId>
 // 현장 이름 + 고정현장 여부 + 인원 명부 이름 + 이전에 쓰던 장비명 목록
 export async function GET(req: NextRequest) {
@@ -10,9 +12,13 @@ export async function GET(req: NextRequest) {
   if (!site) return NextResponse.json({ error: "현장 정보가 없어요." }, { status: 400 });
   const project = await prisma.project.findUnique({
     where: { id: site },
-    select: { name: true, isFixedSite: true, completed: true },
+    select: { name: true, isFixedSite: true, completed: true, qrEnabled: true, deletedAt: true },
   });
-  if (!project) return NextResponse.json({ error: "현장을 찾을 수 없어요." }, { status: 404 });
+  if (!project || project.deletedAt) return NextResponse.json({ error: "현장을 찾을 수 없어요." }, { status: 404 });
+  // 완료된 공사이거나 QR 받기를 끈 현장은 출역을 받지 않는다.
+  if (project.completed || !project.qrEnabled) {
+    return NextResponse.json({ error: CLOSED_MESSAGE, siteName: project.name }, { status: 403 });
+  }
 
   const workers = await prisma.worker.findMany({ where: { deletedAt: null }, select: { name: true }, orderBy: { name: "asc" } });
   const equips = await prisma.laborLog.findMany({
@@ -53,9 +59,12 @@ export async function POST(req: NextRequest) {
 
   const project = await prisma.project.findUnique({
     where: { id: site },
-    select: { id: true, name: true, isFixedSite: true },
+    select: { id: true, name: true, isFixedSite: true, completed: true, qrEnabled: true, deletedAt: true },
   });
-  if (!project) return NextResponse.json({ error: "현장을 찾을 수 없어요." }, { status: 404 });
+  if (!project || project.deletedAt) return NextResponse.json({ error: "현장을 찾을 수 없어요." }, { status: 404 });
+  if (project.completed || !project.qrEnabled) {
+    return NextResponse.json({ error: CLOSED_MESSAGE }, { status: 403 });
+  }
 
   // 오늘 이 현장에서 같은 이름(사람/장비)·같은 유형의 QR 기록이 이미 있는지
   const existing = await prisma.laborLog.findFirst({

@@ -15,6 +15,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (body.memo !== undefined) data.memo = String(body.memo).trim();
   if (body.completed !== undefined) data.completed = Boolean(body.completed);
   if (body.isFixedSite !== undefined) data.isFixedSite = Boolean(body.isFixedSite);
+  if (body.qrEnabled !== undefined) data.qrEnabled = Boolean(body.qrEnabled);
   if (body.sortOrder !== undefined) data.sortOrder = Number(body.sortOrder) || 0;
 
   const project = await prisma.project.update({
