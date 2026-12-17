@@ -32,6 +32,8 @@ const RATE_TYPES = ["관리자", "인력", "장비", "외주비"];
 const PERSON_TYPES = ["관리자", "인력"];
 // 단가를 넣으면 수량 × 단가로 금액을 계산하고, 단가 없이 금액만 넣어도 되는 항목.
 const OPTIONAL_RATE_TYPES = ["자재"];
+// 금액과 업체명만 입력하는 항목 (수량·규격·단가 칸 없음).
+const AMOUNT_ONLY_TYPES = ["운반비"];
 
 function autoCalcAmount(type: string, rate: number) {
   return RATE_TYPES.includes(type) || (OPTIONAL_RATE_TYPES.includes(type) && rate > 0);
@@ -105,7 +107,7 @@ const DEFAULT_UNIT: Record<string, string> = {
   자재: "",
   식대: "건",
   참: "건",
-  운반비: "건",
+  운반비: "",
   외주비: "",
   잡자재: "건",
 };
@@ -1536,8 +1538,10 @@ export default function ProjectSheet({
                                     />
                                   </label>
                                 ) : null;
-                                return r.type === "자재" || r.type === "외주비"
-                                  ? [rateField, qtyField, unitField, amountField, vendorField]
+                                if (r.type === "외주비") return [rateField, qtyField, unitField, amountField, vendorField];
+                                if (AMOUNT_ONLY_TYPES.includes(r.type)) return [amountField, vendorField];
+                                return r.type === "자재"
+                                  ? [qtyField, unitField, rateField, amountField, vendorField]
                                   : [unitField, qtyField, rateField, amountField, vendorField];
                               })()}
                               {selectableWorkItems.length > 0 && (
@@ -1817,21 +1821,25 @@ export default function ProjectSheet({
                                                 value={logForm.name}
                                                 onChange={(e) => onLgNameChange(e.target.value)}
                                               />
-                                              <input
-                                                type="number"
-                                                step={0.5}
-                                                min={0}
-                                                placeholder={isLaborType ? "공수" : "수량"}
-                                                value={logForm.qty}
-                                                onChange={(e) => setLogForm({ ...logForm, qty: e.target.value })}
-                                              />
-                                              <input
-                                                className="lg-unit-input"
-                                                type="text"
-                                                placeholder="단위"
-                                                value={logForm.unit}
-                                                onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
-                                              />
+                                              {!AMOUNT_ONLY_TYPES.includes(logForm.type) && (
+                                                <>
+                                                <input
+                                                  type="number"
+                                                  step={0.5}
+                                                  min={0}
+                                                  placeholder={isLaborType ? "공수" : "수량"}
+                                                  value={logForm.qty}
+                                                  onChange={(e) => setLogForm({ ...logForm, qty: e.target.value })}
+                                                />
+                                                <input
+                                                  className="lg-unit-input"
+                                                  type="text"
+                                                  placeholder="단위"
+                                                  value={logForm.unit}
+                                                  onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
+                                                />
+                                                </>
+                                              )}
                                               {(usesRate || OPTIONAL_RATE_TYPES.includes(logForm.type)) && (
                                                 <input
                                                   className="lg-rate-input"
@@ -2111,21 +2119,25 @@ export default function ProjectSheet({
                 value={logForm.name}
                 onChange={(e) => onLgNameChange(e.target.value)}
               />
-              <input
-                type="number"
-                step={0.5}
-                min={0}
-                placeholder={isLaborType ? "공수" : "수량"}
-                value={logForm.qty}
-                onChange={(e) => setLogForm({ ...logForm, qty: e.target.value })}
-              />
-              <input
-                className="lg-unit-input"
-                type="text"
-                placeholder="단위"
-                value={logForm.unit}
-                onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
-              />
+              {!AMOUNT_ONLY_TYPES.includes(logForm.type) && (
+                <>
+                <input
+                  type="number"
+                  step={0.5}
+                  min={0}
+                  placeholder={isLaborType ? "공수" : "수량"}
+                  value={logForm.qty}
+                  onChange={(e) => setLogForm({ ...logForm, qty: e.target.value })}
+                />
+                <input
+                  className="lg-unit-input"
+                  type="text"
+                  placeholder="단위"
+                  value={logForm.unit}
+                  onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
+                />
+                </>
+              )}
               {(usesRate || OPTIONAL_RATE_TYPES.includes(logForm.type)) && (
                 <input
                   className="lg-rate-input"
