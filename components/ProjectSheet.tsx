@@ -2343,11 +2343,11 @@ export default function ProjectSheet({
       {showQrModal && project && (
         <div
           className="overlay open"
-          style={{ zIndex: 200 }}
+          // QR 창은 화면 아래에 붙지 않고 가운데에 뜨게
+          style={{ zIndex: 200, alignItems: "center", padding: 16 }}
           onClick={(e) => e.target === e.currentTarget && setShowQrModal(false)}
         >
-          <div className="sheet" style={{ maxWidth: 420, textAlign: "center" }}>
-            <div className="sheet-handle" />
+          <div className="sheet" style={{ maxWidth: 420, textAlign: "center", borderRadius: 16, maxHeight: "88vh" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <h2
                 style={{
