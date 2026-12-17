@@ -7,7 +7,7 @@ export async function PATCH(
 ) {
   const body = await req.json();
   const type = String(body.type || "");
-  const isLaborType = type === "인력" || type === "장비";
+  const isLaborType = type === "관리자" || type === "인력" || type === "장비";
   const qty = Number(body.qty) || 0;
   const rate = Number(body.rate) || 0;
   const amount = isLaborType ? qty * rate : Number(body.amount) || 0;
@@ -16,7 +16,7 @@ export async function PATCH(
     where: { id: params.logId },
     data: {
       type,
-      jobType: (type === "인력" || type === "장비") ? String(body.jobType || "").trim() : "",
+      jobType: (type === "관리자" || type === "인력" || type === "장비") ? String(body.jobType || "").trim() : "",
       name: String(body.name || "").trim(),
       qty,
       unit: String(body.unit || "").trim(),

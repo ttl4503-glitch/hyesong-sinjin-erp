@@ -227,6 +227,7 @@ html, body{
   font-size:10px; font-weight:700; padding:4px 6px; border-radius:4px; flex-shrink:0; min-width:30px; text-align:center;
 }
 .lg-type.person{background:var(--blueprint-light); color:#fff;}
+.lg-type.manager{background:#2f5d50; color:#fff;}
 .lg-type.equip{background:var(--hyesong); color:#fff;}
 .lg-type.material{background:var(--sinjin); color:#fff;}
 .lg-type.meal{background:#a67c3d; color:#fff;}
@@ -294,6 +295,10 @@ html, body{
   background:#fff; color:var(--ink); font-family:var(--sans); flex:1; min-width:60px;
 }
 .wi-edit-row-fields input[type=number]{max-width:90px;}
+/* 입력칸 위에 작은 제목(직종·공수·단가·금액)을 붙인 칸 */
+.wi-field{display:flex; flex-direction:column; gap:2px; flex:1; min-width:60px;}
+.wi-field > span{font-size:10px; color:#8a8371; padding-left:2px;}
+.wi-field > input{width:100%; box-sizing:border-box;}
 
 /* On wider screens (office PCs), stop pretending to be a phone — give the
    form rows room so they don't wrap into a cramped single column. Placed at

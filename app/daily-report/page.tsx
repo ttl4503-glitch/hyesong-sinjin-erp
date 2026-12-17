@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { Project, LaborLog, formatWon, fmtDate, todayStr } from "@/lib/erp";
 
 const TYPE_CLASS: Record<string, string> = {
+  관리자: "manager",
   인력: "person",
   장비: "equip",
   자재: "material",
@@ -16,7 +17,7 @@ const TYPE_CLASS: Record<string, string> = {
   외주비: "outsource",
   잡자재: "misc",
 };
-const TYPES_ORDER = ["인력", "장비", "자재", "식대", "참", "운반비", "외주비", "잡자재"];
+const TYPES_ORDER = ["관리자", "인력", "장비", "자재", "식대", "참", "운반비", "외주비", "잡자재"];
 
 interface ProjectDayEntry {
   projectId: string;

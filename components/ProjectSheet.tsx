@@ -27,7 +27,9 @@ const RECEIPT_TYPES = ["장비", "자재", "식대", "참", "운반비", "외주
 const TAX_INVOICE_TYPES = ["장비", "자재", "운반비", "외주비", "잡자재"];
 const VENDOR_TYPES = ["장비", "자재", "식대", "운반비", "외주비", "잡자재"];
 // 금액 = 수량 × 단가 로 자동 계산되는 항목들.
-const RATE_TYPES = ["인력", "장비", "외주비"];
+const RATE_TYPES = ["관리자", "인력", "장비", "외주비"];
+// 이름·직종·공수·단가로 입력하는 사람 항목.
+const PERSON_TYPES = ["관리자", "인력"];
 // Types that get OCR-based auto amount recognition when a receipt photo is
 // attached. 식대/참 are excluded on purpose — the amount is entered by hand
 // and the photo is just kept as backup proof, not auto-read.
@@ -60,7 +62,7 @@ function emptyDailyRow(type: string): DraftDailyRow {
     type,
     jobType: "",
     name: "",
-    qty: type === "인력" || type === "장비" ? "1" : "",
+    qty: PERSON_TYPES.includes(type) || type === "장비" ? "1" : "",
     unit: DEFAULT_UNIT[type] || "",
     rate: 0,
     amount: 0,
@@ -77,6 +79,7 @@ function nextDraftKey() {
 }
 
 const TYPE_CLASS: Record<string, string> = {
+  관리자: "manager",
   인력: "person",
   장비: "equip",
   자재: "material",
@@ -87,9 +90,10 @@ const TYPE_CLASS: Record<string, string> = {
   잡자재: "misc",
 };
 
-const TYPES_ORDER = ["인력", "장비", "자재", "식대", "참", "운반비", "외주비", "잡자재"];
+const TYPES_ORDER = ["관리자", "인력", "장비", "자재", "식대", "참", "운반비", "외주비", "잡자재"];
 
 const DEFAULT_UNIT: Record<string, string> = {
+  관리자: "공수",
   인력: "공수",
   장비: "공수",
   자재: "개",
@@ -101,6 +105,7 @@ const DEFAULT_UNIT: Record<string, string> = {
 };
 
 const NAME_PLACEHOLDER: Record<string, string> = {
+  관리자: "이름 (예: 김현장)",
   인력: "이름 (예: 홍길동)",
   장비: "장비명 (예: 굴삭기 0.6)",
   자재: "자재명 (예: 마사토)",
@@ -422,7 +427,7 @@ export default function ProjectSheet({
   }
 
   function onLgTypeChange(type: string) {
-    const isLaborType = type === "인력" || type === "장비";
+    const isLaborType = PERSON_TYPES.includes(type) || type === "장비";
     setLogForm((f) => ({
       ...f,
       type,
@@ -439,7 +444,7 @@ export default function ProjectSheet({
       if (known && RATE_TYPES.includes(f.type) && known.rate) {
         next.rate = String(known.rate);
       }
-      if (known && f.type === "인력" && known.jobType) {
+      if (known && PERSON_TYPES.includes(f.type) && known.jobType) {
         next.jobType = known.jobType;
       }
       return next;
@@ -629,7 +634,7 @@ export default function ProjectSheet({
             next.rate = known.rate;
             next.amount = (Number(next.qty) || 0) * known.rate;
           }
-          if (known && r.type === "인력" && known.jobType) {
+          if (known && PERSON_TYPES.includes(r.type) && known.jobType) {
             next.jobType = known.jobType;
           }
         }
@@ -724,9 +729,9 @@ export default function ProjectSheet({
     }
   }
 
-  const isLaborType = logForm.type === "인력" || logForm.type === "장비";
+  const isLaborType = PERSON_TYPES.includes(logForm.type) || logForm.type === "장비";
   const usesRate = RATE_TYPES.includes(logForm.type);
-  const isPersonType = logForm.type === "인력";
+  const isPersonType = PERSON_TYPES.includes(logForm.type);
   const isMaterialType = TAX_INVOICE_TYPES.includes(logForm.type);
   const lgTotal = (Number(logForm.qty) || 0) * (Number(logForm.rate) || 0);
 
@@ -1231,7 +1236,9 @@ export default function ProjectSheet({
               />
 
               {["인력", "장비"].map((type) => {
-                const rows = dailyRows.filter((r) => r.type === type);
+                // 인력투입 칸에는 관리자를 먼저, 그다음 인력을 보여준다.
+                const blockTypes = type === "인력" ? PERSON_TYPES : [type];
+                const rows = blockTypes.flatMap((t) => dailyRows.filter((r) => r.type === t));
                 const color = type === "인력" ? "var(--blueprint-light)" : "var(--hyesong)";
                 return (
                   <div key={type} style={{ marginTop: 10 }}>
@@ -1239,11 +1246,12 @@ export default function ProjectSheet({
                     {rows.map((r) => (
                       <div className="wi-edit-row" key={r._key}>
                         <div className="wi-edit-row-top">
+                          {r.type === "관리자" && <span className="lg-type manager">관리자</span>}
                           <input
                             className="wi-edit-name"
                             type="text"
-                            list={`lg_name_options_${type}`}
-                            placeholder={type === "인력" ? "이름" : "장비명"}
+                            list={`lg_name_options_${r.type}`}
+                            placeholder={PERSON_TYPES.includes(r.type) ? "이름" : "장비명"}
                             value={r.name}
                             onChange={(e) => updateDailyRow(r._key, "name", e.target.value)}
                           />
@@ -1252,48 +1260,63 @@ export default function ProjectSheet({
                           </div>
                         </div>
                         <div className="wi-edit-row-fields">
-                          {type === "인력" && (
+                          {PERSON_TYPES.includes(r.type) && (
+                            <label className="wi-field">
+                              <span>직종</span>
+                              <input
+                                type="text"
+                                list="lg_jobtype_options"
+                                placeholder="직종"
+                                value={r.jobType}
+                                onChange={(e) => updateDailyRow(r._key, "jobType", e.target.value)}
+                              />
+                            </label>
+                          )}
+                          {r.type === "장비" && (
+                            <label className="wi-field">
+                              <span>운전자</span>
+                              <input
+                                type="text"
+                                placeholder="이름 (선택)"
+                                value={r.jobType}
+                                onChange={(e) => updateDailyRow(r._key, "jobType", e.target.value)}
+                              />
+                            </label>
+                          )}
+                          <label className="wi-field">
+                            <span>공수</span>
                             <input
                               type="text"
-                              list="lg_jobtype_options"
-                              placeholder="직종"
-                              value={r.jobType}
-                              onChange={(e) => updateDailyRow(r._key, "jobType", e.target.value)}
+                              inputMode="decimal"
+                              placeholder="예: 0.5"
+                              value={r.qty}
+                              onChange={(e) => updateDailyRow(r._key, "qty", e.target.value)}
                             />
-                          )}
-                          {type === "장비" && (
+                          </label>
+                          <label className="wi-field">
+                            <span>단가</span>
                             <input
                               type="text"
-                              placeholder="이름 (운전자, 선택)"
-                              value={r.jobType}
-                              onChange={(e) => updateDailyRow(r._key, "jobType", e.target.value)}
+                              inputMode="numeric"
+                              placeholder="단가"
+                              value={r.rate ? Number(r.rate).toLocaleString("ko-KR") : ""}
+                              onChange={(e) =>
+                                updateDailyRow(r._key, "rate", e.target.value.replace(/[^0-9]/g, ""))
+                              }
                             />
-                          )}
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            placeholder="공수 (예: 0.5)"
-                            value={r.qty}
-                            onChange={(e) => updateDailyRow(r._key, "qty", e.target.value)}
-                          />
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            placeholder="단가"
-                            value={r.rate ? Number(r.rate).toLocaleString("ko-KR") : ""}
-                            onChange={(e) =>
-                              updateDailyRow(r._key, "rate", e.target.value.replace(/[^0-9]/g, ""))
-                            }
-                          />
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            placeholder="금액"
-                            value={r.amount ? Number(r.amount).toLocaleString("ko-KR") : ""}
-                            onChange={(e) =>
-                              updateDailyRow(r._key, "amount", e.target.value.replace(/[^0-9]/g, ""))
-                            }
-                          />
+                          </label>
+                          <label className="wi-field">
+                            <span>금액</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="금액"
+                              value={r.amount ? Number(r.amount).toLocaleString("ko-KR") : ""}
+                              onChange={(e) =>
+                                updateDailyRow(r._key, "amount", e.target.value.replace(/[^0-9]/g, ""))
+                              }
+                            />
+                          </label>
                           {selectableWorkItems.length > 0 && (
                             <select
                               value={r.workItemId}
@@ -1308,7 +1331,7 @@ export default function ProjectSheet({
                               ))}
                             </select>
                           )}
-                          {type === "장비" && (
+                          {r.type === "장비" && (
                             <>
                               <label style={{ display: "flex", alignItems: "center", gap: 2, fontSize: 11 }}>
                                 <input
@@ -1348,6 +1371,13 @@ export default function ProjectSheet({
                         </div>
                       </div>
                     ))}
+                    {type === "인력" && (
+                      <div style={{ marginBottom: 6 }}>
+                        <button className="wi-upload-btn" onClick={() => addDailyRow("관리자")}>
+                          + 관리자 추가
+                        </button>
+                      </div>
+                    )}
                     <button className="wi-upload-btn" onClick={() => addDailyRow(type)}>
                       + {type} 추가
                     </button>
@@ -1829,8 +1859,9 @@ export default function ProjectSheet({
                                           <div className="lg-item" key={l.id} style={{ padding: "3px 0" }}>
                                             <div className="lg-body">
                                               <div className="lg-name" style={{ fontSize: 12 }}>
-                                                {l.jobType ? l.jobType + " · " : ""}
-                                                {l.name}
+                                                {PERSON_TYPES.includes(l.type)
+                                                  ? l.name + (l.jobType ? " · " + l.jobType : "")
+                                                  : (l.jobType ? l.jobType + " · " : "") + l.name}
                                                 {mid ? " · " + mid : ""}
                                                 {l.vendor ? " · " + l.vendor : ""}
                                               </div>
@@ -1882,7 +1913,7 @@ export default function ProjectSheet({
               )}
               {groupedLogs.map((g) => {
                 const isOpen = !!openTypes[g.type];
-                const isLabor = g.type === "인력" || g.type === "장비";
+                const isLabor = PERSON_TYPES.includes(g.type) || g.type === "장비";
                 const ratio = project.contractAmount > 0 ? (g.amount / project.contractAmount) * 100 : null;
                 const metaParts = [
                   `${g.logs.length}건`,
@@ -1920,8 +1951,9 @@ export default function ProjectSheet({
                                       [{workItem.name}]{" "}
                                     </span>
                                   )}
-                                  {l.jobType ? l.jobType + " · " : ""}
-                                  {l.name}
+                                  {PERSON_TYPES.includes(l.type)
+                                    ? l.name + (l.jobType ? " · " + l.jobType : "")
+                                    : (l.jobType ? l.jobType + " · " : "") + l.name}
                                   {mid ? " · " + mid : ""}
                                   {showTax && (
                                     <span className={`tax-badge ${l.taxInvoice ? "issued" : "pending"}`}>
@@ -1994,6 +2026,7 @@ export default function ProjectSheet({
             <>
             <div className="lg-add">
               <select value={logForm.type} onChange={(e) => onLgTypeChange(e.target.value)}>
+                <option value="관리자">관리자</option>
                 <option value="인력">인력</option>
                 <option value="장비">장비</option>
                 <option value="자재">자재대(반입)</option>

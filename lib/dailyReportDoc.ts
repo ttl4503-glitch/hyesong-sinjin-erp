@@ -49,7 +49,7 @@ export function buildDailyReportDoc(project: Project, date: string): DailyReport
   const sumType = (type: string, pred: (l: LaborLog) => boolean) =>
     allLogs.filter((l) => l.type === type && pred(l)).reduce((s, l) => s + (Number(l.amount) || 0), 0);
 
-  const cumLabor = sumType("인력", upToDate);
+  const cumLabor = sumType("관리자", upToDate) + sumType("인력", upToDate);
   const cumEquip = sumType("장비", upToDate);
   const cumMaterial = sumType("자재", upToDate);
   const cumMeal = sumType("식대", upToDate);
@@ -100,7 +100,7 @@ export function buildDailyReportDoc(project: Project, date: string): DailyReport
     cumMisc,
     cumTotal,
     todayTotal,
-    laborRows: withCumulative("인력"),
+    laborRows: [...withCumulative("관리자"), ...withCumulative("인력")],
     equipRows: withCumulative("장비"),
     materialRows: [...withCumulative("자재"), ...withCumulative("운반비"), ...withCumulative("외주비"), ...withCumulative("잡자재")],
     mealRows: [...withCumulative("식대"), ...withCumulative("참")],

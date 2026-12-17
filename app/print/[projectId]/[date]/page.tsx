@@ -153,7 +153,7 @@ export default function PrintDailyReportPage() {
           <tbody>
             {doc.laborRows.map((r) => (
               <tr key={r.id}>
-                <td>{r.jobType}</td>
+                <td>{r.type === "관리자" ? `관리자${r.jobType ? " · " + r.jobType : ""}` : r.jobType}</td>
                 <td>{r.name}</td>
                 <td className="num">{formatWon(r.rate)}</td>
                 <td className="num">{r.qty}</td>

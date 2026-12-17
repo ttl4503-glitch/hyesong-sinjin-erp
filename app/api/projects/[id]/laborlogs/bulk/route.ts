@@ -26,14 +26,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const cleaned = entries
     .map((e) => {
       const type = String(e.type || "");
-      const isLaborType = type === "인력" || type === "장비";
+      const isLaborType = type === "관리자" || type === "인력" || type === "장비";
       const qty = Number(e.qty) || 0;
       const rate = Number(e.rate) || 0;
       const amount = isLaborType ? qty * rate : Number(e.amount) || 0;
       return {
         projectId: params.id,
         type,
-        jobType: (type === "인력" || type === "장비") ? String(e.jobType || "").trim() : "",
+        jobType: (type === "관리자" || type === "인력" || type === "장비") ? String(e.jobType || "").trim() : "",
         name: String(e.name || "").trim(),
         qty,
         unit: String(e.unit || "").trim(),
