@@ -176,7 +176,7 @@ export default function VendorsPage() {
 
       <div style={{ padding: "12px 16px 0 16px" }}>
         <div className="progress-auto-sub" style={{ textAlign: "left" }}>
-          세금계산서를 주고받는 업체·개인 정보를 등록해두면, 장비·자재·운반비 집계 엑셀에 자동으로 정리돼요.
+          세금계산서를 주고받는 업체·개인 정보를 등록해두면, 장비·자재·운반비·외주비 집계 엑셀에 자동으로 정리돼요.
         </div>
       </div>
 

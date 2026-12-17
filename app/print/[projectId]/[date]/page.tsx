@@ -116,14 +116,16 @@ export default function PrintDailyReportPage() {
           <tr>
             <td className="label">누적 재료비</td>
             <td className="num">{formatWon(doc.cumMaterial)}원</td>
+            <td className="label">누적 외주비</td>
+            <td className="num">{formatWon(doc.cumOutsource)}원</td>
+          </tr>
+          <tr>
             <td className="label">누적 순공사비</td>
             <td className="num" style={{ fontWeight: 700 }}>
               {formatWon(doc.cumTotal)}원
             </td>
-          </tr>
-          <tr>
             <td className="label">공정률</td>
-            <td colSpan={3} className="num" style={{ textAlign: "left", fontWeight: 700 }}>
+            <td className="num" style={{ fontWeight: 700 }}>
               {doc.progressPct}%
             </td>
           </tr>

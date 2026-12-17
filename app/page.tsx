@@ -126,10 +126,10 @@ export default function HomePage() {
 
   const monthlyReportLabel =
     monthlyScope === "company"
-      ? `📊 장비·자재·운반비 집계 (${monthlyCompany})`
+      ? `📊 장비·자재·운반비·외주비 집계 (${monthlyCompany})`
       : monthlyScope === "project"
-      ? `📊 장비·자재·운반비 집계 (${allProjectsSorted.find((p) => p.id === monthlyProjectId)?.name || "현장 선택"})`
-      : `📊 장비·자재·운반비 집계 (${allCompaniesLabel} 합산)`;
+      ? `📊 장비·자재·운반비·외주비 집계 (${allProjectsSorted.find((p) => p.id === monthlyProjectId)?.name || "현장 선택"})`
+      : `📊 장비·자재·운반비·외주비 집계 (${allCompaniesLabel} 합산)`;
 
   function updateProjectInList(updated: Project) {
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));

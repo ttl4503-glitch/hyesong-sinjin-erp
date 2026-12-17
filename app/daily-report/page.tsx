@@ -13,9 +13,10 @@ const TYPE_CLASS: Record<string, string> = {
   식대: "meal",
   참: "snack",
   운반비: "freight",
+  외주비: "outsource",
   잡자재: "misc",
 };
-const TYPES_ORDER = ["인력", "장비", "자재", "식대", "참", "운반비", "잡자재"];
+const TYPES_ORDER = ["인력", "장비", "자재", "식대", "참", "운반비", "외주비", "잡자재"];
 
 interface ProjectDayEntry {
   projectId: string;

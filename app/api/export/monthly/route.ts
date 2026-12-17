@@ -7,7 +7,7 @@ import type { Vendor, EquipmentVendor } from "@prisma/client";
 
 interface MainAgg {
   projectName: string;
-  vendor: string; // 업체명/상호명 (장비·자재·운반비 통합)
+  vendor: string; // 업체명/상호명 (장비·자재·운반비·외주비 통합)
   amount: number;
 }
 
@@ -100,8 +100,8 @@ function buildVendorSheet(
   return ws;
 }
 
-// 장비·자재·운반비 집계 — 인력은 노무비 신고용 집계에서 따로 다루므로 여기서는
-// 장비 사용료·자재대·운반비만 뽑는다. month가 주어지면 그 달만, 없으면 전체 기간.
+// 장비·자재·운반비·외주비 집계 — 인력은 노무비 신고용 집계에서 따로 다루므로 여기서는
+// 장비 사용료·자재대·운반비·외주비만 뽑는다. month가 주어지면 그 달만, 없으면 전체 기간.
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const month = searchParams.get("month") || ""; // "YYYY-MM"
@@ -134,10 +134,11 @@ export async function GET(req: NextRequest) {
   const equipment: Record<string, EquipAgg> = {};
   const materials: Record<string, VendorAgg> = {};
   const freight: Record<string, VendorAgg> = {};
+  const outsource: Record<string, VendorAgg> = {};
 
   projects.forEach((p) => {
     p.laborLogs.forEach((l) => {
-      if (l.type !== "장비" && l.type !== "자재" && l.type !== "운반비") return;
+      if (l.type !== "장비" && l.type !== "자재" && l.type !== "운반비" && l.type !== "외주비") return;
       if (month && (l.date || "").slice(0, 7) !== month) return;
 
       const vendorText = (l.vendor || "").trim();
@@ -169,7 +170,7 @@ export async function GET(req: NextRequest) {
         if (l.taxInvoice) eq.taxYes += 1;
         else eq.taxNo += 1;
       } else {
-        const bucket = l.type === "자재" ? materials : freight;
+        const bucket = l.type === "자재" ? materials : l.type === "외주비" ? outsource : freight;
         const key = `${l.name}||${l.vendor}`;
         if (!bucket[key]) {
           bucket[key] = { name: l.name, vendor: l.vendor, totalAmount: 0, taxYes: 0, taxNo: 0 };
@@ -255,17 +256,19 @@ export async function GET(req: NextRequest) {
 
   const wsMaterial = buildVendorSheet(scopeLabel, month, "자재명", materials, vendorMap);
   const wsFreight = buildVendorSheet(scopeLabel, month, "운반비 항목", freight, vendorMap);
+  const wsOutsource = buildVendorSheet(scopeLabel, month, "외주 공종", outsource, vendorMap);
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "장비자재운반비집계");
+  XLSX.utils.book_append_sheet(wb, ws, "장비자재운반비외주비집계");
   XLSX.utils.book_append_sheet(wb, wsEquip, "장비상세");
   XLSX.utils.book_append_sheet(wb, wsMaterial, "자재상세(거래처)");
   XLSX.utils.book_append_sheet(wb, wsFreight, "운반비상세(거래처)");
+  XLSX.utils.book_append_sheet(wb, wsOutsource, "외주비상세(거래처)");
   const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
 
   const today = new Date().toISOString().slice(0, 10);
   const label = month || "전체기간";
-  const filename = encodeURIComponent(`${scopeLabel}_장비자재운반비집계_${label}_${today}.xlsx`);
+  const filename = encodeURIComponent(`${scopeLabel}_장비자재운반비외주비집계_${label}_${today}.xlsx`);
 
   return new NextResponse(buf, {
     headers: {

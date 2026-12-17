@@ -23,9 +23,11 @@ import { useAuth } from "@/components/AuthProvider";
 
 const QR_SCRIPT = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
 
-const RECEIPT_TYPES = ["장비", "자재", "식대", "참", "운반비", "잡자재"];
-const TAX_INVOICE_TYPES = ["장비", "자재", "운반비", "잡자재"];
-const VENDOR_TYPES = ["장비", "자재", "식대", "운반비", "잡자재"];
+const RECEIPT_TYPES = ["장비", "자재", "식대", "참", "운반비", "외주비", "잡자재"];
+const TAX_INVOICE_TYPES = ["장비", "자재", "운반비", "외주비", "잡자재"];
+const VENDOR_TYPES = ["장비", "자재", "식대", "운반비", "외주비", "잡자재"];
+// 금액 = 수량 × 단가 로 자동 계산되는 항목들.
+const RATE_TYPES = ["인력", "장비", "외주비"];
 // Types that get OCR-based auto amount recognition when a receipt photo is
 // attached. 식대/참 are excluded on purpose — the amount is entered by hand
 // and the photo is just kept as backup proof, not auto-read.
@@ -58,7 +60,7 @@ function emptyDailyRow(type: string): DraftDailyRow {
     type,
     jobType: "",
     name: "",
-    qty: type === "인력" || type === "장비" ? "1" : "",
+    qty: RATE_TYPES.includes(type) ? "1" : "",
     unit: DEFAULT_UNIT[type] || "",
     rate: 0,
     amount: 0,
@@ -81,10 +83,11 @@ const TYPE_CLASS: Record<string, string> = {
   식대: "meal",
   참: "snack",
   운반비: "freight",
+  외주비: "outsource",
   잡자재: "misc",
 };
 
-const TYPES_ORDER = ["인력", "장비", "자재", "식대", "참", "운반비", "잡자재"];
+const TYPES_ORDER = ["인력", "장비", "자재", "식대", "참", "운반비", "외주비", "잡자재"];
 
 const DEFAULT_UNIT: Record<string, string> = {
   인력: "공수",
@@ -93,6 +96,7 @@ const DEFAULT_UNIT: Record<string, string> = {
   식대: "건",
   참: "건",
   운반비: "건",
+  외주비: "식",
   잡자재: "건",
 };
 
@@ -103,6 +107,7 @@ const NAME_PLACEHOLDER: Record<string, string> = {
   식대: "항목 (예: 점심식사)",
   참: "항목 (예: 오후참)",
   운반비: "항목 (예: 자재 운반비)",
+  외주비: "공종 (예: 포장공사)",
   잡자재: "항목 (예: 소모품)",
 };
 
@@ -431,7 +436,7 @@ export default function ProjectSheet({
     setLogForm((f) => {
       const next = { ...f, name };
       const known = getKnownNames(allProjects).find((k) => k.name === name && k.type === f.type);
-      if (known && (f.type === "인력" || f.type === "장비") && known.rate) {
+      if (known && RATE_TYPES.includes(f.type) && known.rate) {
         next.rate = String(known.rate);
       }
       if (known && f.type === "인력" && known.jobType) {
@@ -443,10 +448,10 @@ export default function ProjectSheet({
 
   async function handleSubmitLaborLog() {
     if (!project) return;
-    const isLaborType = logForm.type === "인력" || logForm.type === "장비";
+    const usesRate = RATE_TYPES.includes(logForm.type);
     const qty = Number(logForm.qty) || 0;
     const rate = Number(logForm.rate) || 0;
-    const amount = isLaborType ? qty * rate : Number(logForm.amount) || 0;
+    const amount = usesRate ? qty * rate : Number(logForm.amount) || 0;
 
     if (!logForm.name.trim()) {
       alert("이름/항목명을 입력해주세요.");
@@ -603,16 +608,14 @@ export default function ProjectSheet({
         if (field === "taxInvoice") return { ...r, taxInvoice: Boolean(value) };
         if (field === "qty") {
           const next = { ...r, qty: String(value).replace(/[^0-9.]/g, "") };
-          const isLabor = r.type === "인력" || r.type === "장비";
-          if (isLabor) {
+          if (RATE_TYPES.includes(r.type)) {
             next.amount = (Number(next.qty) || 0) * (Number(next.rate) || 0);
           }
           return next;
         }
         if (field === "rate" || field === "amount") {
           const next = { ...r, [field]: Number(value) || 0 };
-          const isLabor = r.type === "인력" || r.type === "장비";
-          if (isLabor && field === "rate") {
+          if (RATE_TYPES.includes(r.type) && field === "rate") {
             next.amount = (Number(next.qty) || 0) * (Number(next.rate) || 0);
           }
           return next;
@@ -622,7 +625,7 @@ export default function ProjectSheet({
           const known = getKnownNames(allProjects).find(
             (k) => k.name === value && k.type === r.type
           );
-          if (known && (r.type === "인력" || r.type === "장비") && known.rate) {
+          if (known && RATE_TYPES.includes(r.type) && known.rate) {
             next.rate = known.rate;
             next.amount = (Number(next.qty) || 0) * known.rate;
           }
@@ -722,6 +725,7 @@ export default function ProjectSheet({
   }
 
   const isLaborType = logForm.type === "인력" || logForm.type === "장비";
+  const usesRate = RATE_TYPES.includes(logForm.type);
   const isPersonType = logForm.type === "인력";
   const isMaterialType = TAX_INVOICE_TYPES.includes(logForm.type);
   const lgTotal = (Number(logForm.qty) || 0) * (Number(logForm.rate) || 0);
@@ -1354,6 +1358,7 @@ export default function ProjectSheet({
               {[
                 { title: "자재", types: ["자재"], addLabel: "+ 자재 추가", addType: "자재", showTypeSelect: false },
                 { title: "운반비", types: ["운반비"], addLabel: "+ 운반비 추가", addType: "운반비", showTypeSelect: false },
+                { title: "외주비", types: ["외주비"], addLabel: "+ 외주비 추가", addType: "외주비", showTypeSelect: false },
                 {
                   title: "식대·참·잡자재",
                   types: ["식대", "참", "잡자재"],
@@ -1386,7 +1391,7 @@ export default function ProjectSheet({
                             className="wi-edit-name"
                             type="text"
                             list={`lg_name_options_${r.type}`}
-                            placeholder="품목"
+                            placeholder={r.type === "외주비" ? "공종 (예: 포장공사)" : "품목"}
                             value={r.name}
                             onChange={(e) => updateDailyRow(r._key, "name", e.target.value)}
                           />
@@ -1444,6 +1449,17 @@ export default function ProjectSheet({
                                 value={r.qty}
                                 onChange={(e) => updateDailyRow(r._key, "qty", e.target.value)}
                               />
+                              {RATE_TYPES.includes(r.type) && (
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  placeholder="단가"
+                                  value={r.rate ? Number(r.rate).toLocaleString("ko-KR") : ""}
+                                  onChange={(e) =>
+                                    updateDailyRow(r._key, "rate", e.target.value.replace(/[^0-9]/g, ""))
+                                  }
+                                />
+                              )}
                               <input
                                 type="text"
                                 inputMode="numeric"
@@ -1688,7 +1704,7 @@ export default function ProjectSheet({
                                       {g.logs.map((l) => {
                                         const qtyPart = l.qty ? `${l.qty}${l.unit || ""}` : "";
                                         const ratePart =
-                                          l.rate && (l.type === "인력" || l.type === "장비")
+                                          l.rate && RATE_TYPES.includes(l.type)
                                             ? `단가 ${formatWon(l.rate)}원`
                                             : "";
                                         const amountPart = l.amount ? formatWon(l.amount) + "원" : "";
@@ -1753,7 +1769,7 @@ export default function ProjectSheet({
                                                 value={logForm.unit}
                                                 onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
                                               />
-                                              {isLaborType && (
+                                              {usesRate && (
                                                 <input
                                                   className="lg-rate-input"
                                                   type="number"
@@ -1762,7 +1778,7 @@ export default function ProjectSheet({
                                                   onChange={(e) => setLogForm({ ...logForm, rate: e.target.value })}
                                                 />
                                               )}
-                                              {!isLaborType && (
+                                              {!usesRate && (
                                                 <input
                                                   className="lg-amount-input"
                                                   type="number"
@@ -1886,7 +1902,7 @@ export default function ProjectSheet({
                         {g.logs.map((l) => {
                           const qtyPart = l.qty ? `${l.qty}${l.unit || ""}` : "";
                           const ratePart =
-                            l.rate && (l.type === "인력" || l.type === "장비")
+                            l.rate && RATE_TYPES.includes(l.type)
                               ? `단가 ${formatWon(l.rate)}원`
                               : "";
                           const amountPart = l.amount ? formatWon(l.amount) + "원" : "";
@@ -1970,7 +1986,7 @@ export default function ProjectSheet({
               style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}
               onClick={() => setShowManualForm((v) => !v)}
             >
-              <span style={{ flex: 1 }}>개별 항목 직접 추가 (자재·식대·잡자재, 수정 등)</span>
+              <span style={{ flex: 1 }}>개별 항목 직접 추가 (자재·외주비·식대·잡자재, 수정 등)</span>
               <span className={`chevron ${showManualForm ? "open" : ""}`}>▸</span>
             </div>
 
@@ -1984,6 +2000,7 @@ export default function ProjectSheet({
                 <option value="식대">식대</option>
                 <option value="참">참</option>
                 <option value="운반비">운반비</option>
+                <option value="외주비">외주비</option>
                 <option value="잡자재">잡자재비</option>
               </select>
               {selectableWorkItems.length > 0 ? (
@@ -2043,7 +2060,7 @@ export default function ProjectSheet({
                 value={logForm.unit}
                 onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
               />
-              {isLaborType && (
+              {usesRate && (
                 <input
                   className="lg-rate-input"
                   type="number"
@@ -2052,7 +2069,7 @@ export default function ProjectSheet({
                   onChange={(e) => setLogForm({ ...logForm, rate: e.target.value })}
                 />
               )}
-              {!isLaborType && (
+              {!usesRate && (
                 <input
                   className="lg-amount-input"
                   type="number"
@@ -2089,7 +2106,7 @@ export default function ProjectSheet({
                     checked={logForm.taxInvoice}
                     onChange={(e) => setLogForm({ ...logForm, taxInvoice: e.target.checked })}
                   />
-                  <label htmlFor="lg_new_tax">세금계산서 발행됨 (자재비·운반비 등)</label>
+                  <label htmlFor="lg_new_tax">세금계산서 발행됨 (자재비·운반비·외주비 등)</label>
                 </div>
               )}
               <button onClick={handleSubmitLaborLog}>{editingLogId ? "수정 저장" : "추가"}</button>
@@ -2099,7 +2116,7 @@ export default function ProjectSheet({
                 </span>
               )}
             </div>
-            {isLaborType && <div className="lg-sum">합계: {formatWon(lgTotal)}원</div>}
+            {usesRate && <div className="lg-sum">합계: {formatWon(lgTotal)}원</div>}
             </>
             )}
           </>
