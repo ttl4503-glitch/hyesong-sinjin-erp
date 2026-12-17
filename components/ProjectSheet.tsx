@@ -60,7 +60,7 @@ function emptyDailyRow(type: string): DraftDailyRow {
     type,
     jobType: "",
     name: "",
-    qty: RATE_TYPES.includes(type) ? "1" : "",
+    qty: type === "인력" || type === "장비" ? "1" : "",
     unit: DEFAULT_UNIT[type] || "",
     rate: 0,
     amount: 0,
@@ -96,7 +96,7 @@ const DEFAULT_UNIT: Record<string, string> = {
   식대: "건",
   참: "건",
   운반비: "건",
-  외주비: "식",
+  외주비: "",
   잡자재: "건",
 };
 
