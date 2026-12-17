@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import type { AppUser } from "@/lib/erp";
 
 interface AuthCtx {
@@ -17,9 +18,19 @@ export function useAuth(): AuthCtx {
 }
 
 const STORAGE_KEY = "erp_user";
+// 로그인 없이 열리는 화면: 현장 QR 출근·퇴근 (작업자는 ERP 계정이 없다).
+const PUBLIC_PATHS = ["/checkin"];
 const LAST_NAME_KEY = "erp_last_name";
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || "";
+  if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+    return <>{children}</>;
+  }
+  return <AuthGate>{children}</AuthGate>;
+}
+
+function AuthGate({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<AppUser | null>(null);
   const [status, setStatus] = useState<{ hasUsers: boolean; names: string[] } | null>(null);

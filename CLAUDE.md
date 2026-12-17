@@ -21,6 +21,7 @@
   - `FIELD_WIDTH`: 일일 입력 칸 너비 (CSS `.wi-w-*`)
   - 일일 입력 칸 순서 — 자재·외주비: 수량·규격/단위·단가·금액·업체명
 - 새 항목 type을 추가하면 서버 라우트(`app/api/projects/[id]/laborlogs/*`의 세금계산서·직종 조건), `lib/dailyReportDoc.ts`, `app/daily-report/page.tsx`, 월별 집계(`app/api/export/monthly`)도 함께 확인.
+- QR 출근·퇴근 화면(`/checkin`)은 로그인 없이 열려야 한다 (`components/AuthProvider.tsx`의 `PUBLIC_PATHS`). 작업자는 ERP 계정이 없음.
 - 노무비 신고용 집계(`app/api/export/labor-report`)는 **인력만** (관리자 제외 — 사용자 결정).
 - 단가 자동 불러오기(`getKnownNames` in `lib/erp.ts`)는 마지막으로 저장(입력·수정)한 기록 기준 (`updatedAt`).
 
