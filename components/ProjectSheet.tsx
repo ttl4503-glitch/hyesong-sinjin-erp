@@ -30,6 +30,12 @@ const VENDOR_TYPES = ["장비", "자재", "식대", "운반비", "외주비", "�
 const RATE_TYPES = ["관리자", "인력", "장비", "외주비"];
 // 이름·직종·공수·단가로 입력하는 사람 항목.
 const PERSON_TYPES = ["관리자", "인력"];
+// 단가를 넣으면 수량 × 단가로 금액을 계산하고, 단가 없이 금액만 넣어도 되는 항목.
+const OPTIONAL_RATE_TYPES = ["자재"];
+
+function autoCalcAmount(type: string, rate: number) {
+  return RATE_TYPES.includes(type) || (OPTIONAL_RATE_TYPES.includes(type) && rate > 0);
+}
 // Types that get OCR-based auto amount recognition when a receipt photo is
 // attached. 식대/참 are excluded on purpose — the amount is entered by hand
 // and the photo is just kept as backup proof, not auto-read.
@@ -456,7 +462,7 @@ export default function ProjectSheet({
     const usesRate = RATE_TYPES.includes(logForm.type);
     const qty = Number(logForm.qty) || 0;
     const rate = Number(logForm.rate) || 0;
-    const amount = usesRate ? qty * rate : Number(logForm.amount) || 0;
+    const amount = autoCalcAmount(logForm.type, rate) ? qty * rate : Number(logForm.amount) || 0;
 
     if (!logForm.name.trim()) {
       alert("이름/항목명을 입력해주세요.");
@@ -613,14 +619,14 @@ export default function ProjectSheet({
         if (field === "taxInvoice") return { ...r, taxInvoice: Boolean(value) };
         if (field === "qty") {
           const next = { ...r, qty: String(value).replace(/[^0-9.]/g, "") };
-          if (RATE_TYPES.includes(r.type)) {
+          if (autoCalcAmount(r.type, Number(next.rate) || 0)) {
             next.amount = (Number(next.qty) || 0) * (Number(next.rate) || 0);
           }
           return next;
         }
         if (field === "rate" || field === "amount") {
           const next = { ...r, [field]: Number(value) || 0 };
-          if (RATE_TYPES.includes(r.type) && field === "rate") {
+          if (field === "rate" && autoCalcAmount(r.type, Number(next.rate) || 0)) {
             next.amount = (Number(next.qty) || 0) * (Number(next.rate) || 0);
           }
           return next;
@@ -1466,47 +1472,74 @@ export default function ProjectSheet({
                             </>
                           ) : (
                             <>
-                              <input
-                                type="text"
-                                placeholder="규격/단위"
-                                value={r.unit}
-                                onChange={(e) => updateDailyRow(r._key, "unit", e.target.value)}
-                              />
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                placeholder="수량"
-                                value={r.qty}
-                                onChange={(e) => updateDailyRow(r._key, "qty", e.target.value)}
-                              />
-                              {RATE_TYPES.includes(r.type) && (
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  placeholder="단가"
-                                  value={r.rate ? Number(r.rate).toLocaleString("ko-KR") : ""}
-                                  onChange={(e) =>
-                                    updateDailyRow(r._key, "rate", e.target.value.replace(/[^0-9]/g, ""))
-                                  }
-                                />
-                              )}
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                placeholder="금액"
-                                value={r.amount ? Number(r.amount).toLocaleString("ko-KR") : ""}
-                                onChange={(e) =>
-                                  updateDailyRow(r._key, "amount", e.target.value.replace(/[^0-9]/g, ""))
-                                }
-                              />
-                              {VENDOR_TYPES.includes(r.type) && (
-                                <input
-                                  type="text"
-                                  placeholder="업체명"
-                                  value={r.vendor}
-                                  onChange={(e) => updateDailyRow(r._key, "vendor", e.target.value)}
-                                />
-                              )}
+                              {(() => {
+                                const unitField = (
+                                  <label className="wi-field" key="unit">
+                                    <span>규격/단위</span>
+                                    <input
+                                      type="text"
+                                      placeholder="예: ㎥"
+                                      value={r.unit}
+                                      onChange={(e) => updateDailyRow(r._key, "unit", e.target.value)}
+                                    />
+                                  </label>
+                                );
+                                const qtyField = (
+                                  <label className="wi-field" key="qty">
+                                    <span>수량</span>
+                                    <input
+                                      type="text"
+                                      inputMode="decimal"
+                                      placeholder="수량"
+                                      value={r.qty}
+                                      onChange={(e) => updateDailyRow(r._key, "qty", e.target.value)}
+                                    />
+                                  </label>
+                                );
+                                const rateField =
+                                  RATE_TYPES.includes(r.type) || OPTIONAL_RATE_TYPES.includes(r.type) ? (
+                                    <label className="wi-field" key="rate">
+                                      <span>단가</span>
+                                      <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        placeholder="단가"
+                                        value={r.rate ? Number(r.rate).toLocaleString("ko-KR") : ""}
+                                        onChange={(e) =>
+                                          updateDailyRow(r._key, "rate", e.target.value.replace(/[^0-9]/g, ""))
+                                        }
+                                      />
+                                    </label>
+                                  ) : null;
+                                const amountField = (
+                                  <label className="wi-field" key="amount">
+                                    <span>금액</span>
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      placeholder="금액"
+                                      value={r.amount ? Number(r.amount).toLocaleString("ko-KR") : ""}
+                                      onChange={(e) =>
+                                        updateDailyRow(r._key, "amount", e.target.value.replace(/[^0-9]/g, ""))
+                                      }
+                                    />
+                                  </label>
+                                );
+                                const vendorField = VENDOR_TYPES.includes(r.type) ? (
+                                  <label className="wi-field wi-field-wide" key="vendor">
+                                    <span>업체명</span>
+                                    <input
+                                      type="text"
+                                      placeholder="업체명"
+                                      value={r.vendor}
+                                      onChange={(e) => updateDailyRow(r._key, "vendor", e.target.value)}
+                                    />
+                                  </label>
+                                ) : null;
+                                return r.type === "자재"
+                                  ? [rateField, qtyField, amountField, vendorField, unitField]
+                                  : [unitField, qtyField, rateField, amountField, vendorField];
+                              })()}
                               {selectableWorkItems.length > 0 && (
                                 <select
                                   value={r.workItemId}
@@ -1734,7 +1767,7 @@ export default function ProjectSheet({
                                       {g.logs.map((l) => {
                                         const qtyPart = l.qty ? `${l.qty}${l.unit || ""}` : "";
                                         const ratePart =
-                                          l.rate && RATE_TYPES.includes(l.type)
+                                          l.rate
                                             ? `단가 ${formatWon(l.rate)}원`
                                             : "";
                                         const amountPart = l.amount ? formatWon(l.amount) + "원" : "";
@@ -1799,7 +1832,7 @@ export default function ProjectSheet({
                                                 value={logForm.unit}
                                                 onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
                                               />
-                                              {usesRate && (
+                                              {(usesRate || OPTIONAL_RATE_TYPES.includes(logForm.type)) && (
                                                 <input
                                                   className="lg-rate-input"
                                                   type="number"
@@ -1933,7 +1966,7 @@ export default function ProjectSheet({
                         {g.logs.map((l) => {
                           const qtyPart = l.qty ? `${l.qty}${l.unit || ""}` : "";
                           const ratePart =
-                            l.rate && RATE_TYPES.includes(l.type)
+                            l.rate
                               ? `단가 ${formatWon(l.rate)}원`
                               : "";
                           const amountPart = l.amount ? formatWon(l.amount) + "원" : "";
@@ -2093,7 +2126,7 @@ export default function ProjectSheet({
                 value={logForm.unit}
                 onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
               />
-              {usesRate && (
+              {(usesRate || OPTIONAL_RATE_TYPES.includes(logForm.type)) && (
                 <input
                   className="lg-rate-input"
                   type="number"

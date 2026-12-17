@@ -299,6 +299,8 @@ html, body{
 .wi-field{display:flex; flex-direction:column; gap:2px; flex:1; min-width:60px;}
 .wi-field > span{font-size:10px; color:#8a8371; padding-left:2px;}
 .wi-field > input{width:100%; box-sizing:border-box;}
+/* 업체명은 상호가 길어서 다른 칸보다 넓게 */
+.wi-field.wi-field-wide{flex:2.5; min-width:150px;}
 
 /* On wider screens (office PCs), stop pretending to be a phone — give the
    form rows room so they don't wrap into a cramped single column. Placed at
