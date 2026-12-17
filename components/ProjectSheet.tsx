@@ -1249,17 +1249,20 @@ export default function ProjectSheet({
               />
 
               {["인력", "장비"].map((type) => {
-                // 인력투입 칸에는 관리자를 먼저, 그다음 인력을 보여준다.
-                const blockTypes = type === "인력" ? PERSON_TYPES : [type];
-                const rows = blockTypes.flatMap((t) => dailyRows.filter((r) => r.type === t));
+                // 인력투입 안에 관리자 / 인력을 각각 칸으로 나눠, 각 칸 바로 아래에 추가 버튼을 둔다.
+                const groups = type === "인력" ? PERSON_TYPES : [type];
                 const color = type === "인력" ? "var(--blueprint-light)" : "var(--hyesong)";
                 return (
                   <div key={type} style={{ marginTop: 10 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color, marginBottom: 6 }}>{type}투입</div>
-                    {rows.map((r) => (
+                    {groups.map((g) => (
+                    <div key={g} style={groups.length > 1 ? { paddingLeft: 8, borderLeft: `2px solid var(--line)`, marginBottom: 10 } : undefined}>
+                    {groups.length > 1 && (
+                      <div style={{ fontSize: 11.5, fontWeight: 700, color: "#6b6455", marginBottom: 6 }}>{g}</div>
+                    )}
+                    {dailyRows.filter((r) => r.type === g).map((r) => (
                       <div className="wi-edit-row" key={r._key}>
                         <div className="wi-edit-row-top">
-                          {r.type === "관리자" && <span className="lg-type manager">관리자</span>}
                           <input
                             className="wi-edit-name"
                             type="text"
@@ -1384,16 +1387,11 @@ export default function ProjectSheet({
                         </div>
                       </div>
                     ))}
-                    {type === "인력" && (
-                      <div style={{ marginBottom: 6 }}>
-                        <button className="wi-upload-btn" onClick={() => addDailyRow("관리자")}>
-                          + 관리자 추가
-                        </button>
-                      </div>
-                    )}
-                    <button className="wi-upload-btn" onClick={() => addDailyRow(type)}>
-                      + {type} 추가
+                    <button className="wi-upload-btn" onClick={() => addDailyRow(g)}>
+                      + {g} 추가
                     </button>
+                    </div>
+                    ))}
                   </div>
                 );
               })}
