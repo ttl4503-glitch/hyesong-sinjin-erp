@@ -1536,7 +1536,7 @@ export default function ProjectSheet({
                                     />
                                   </label>
                                 ) : null;
-                                return r.type === "자재"
+                                return r.type === "자재" || r.type === "외주비"
                                   ? [rateField, qtyField, unitField, amountField, vendorField]
                                   : [unitField, qtyField, rateField, amountField, vendorField];
                               })()}
