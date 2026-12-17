@@ -301,9 +301,16 @@ select{min-width:0; max-width:100%; text-overflow:ellipsis;}
 /* 입력칸 위에 작은 제목(직종·공수·단가·금액)을 붙인 칸 */
 .wi-field{display:flex; flex-direction:column; gap:2px; flex:1; min-width:60px;}
 .wi-field > span{font-size:10px; color:#8a8371; padding-left:2px;}
-.wi-field > input{width:100%; box-sizing:border-box;}
+.wi-field > input{width:100%; box-sizing:border-box; min-width:0;}
 /* 업체명은 상호가 길어서 다른 칸보다 넓게 */
 .wi-field.wi-field-wide{flex:2.5; min-width:150px;}
+/* 항목별 칸 너비 조절 (ProjectSheet의 FIELD_WIDTH) */
+.wi-field.wi-w-sm{flex:0.6; min-width:46px;}
+.wi-field.wi-w-md{flex:1.4; min-width:80px;}
+.wi-field.wi-w-lg{flex:1.7; min-width:92px;}
+.wi-field.wi-w-xl{flex:2.2; min-width:120px;}
+.wi-field.wi-w-xxl{flex:3.2; min-width:170px;}
+.wi-edit-row-fields select.wi-workitem-sm{flex:0 1 90px; max-width:90px; font-size:11px; padding:6px 4px;}
 
 /* On wider screens (office PCs), stop pretending to be a phone — give the
    form rows room so they don't wrap into a cramped single column. Placed at

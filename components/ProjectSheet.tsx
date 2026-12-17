@@ -34,6 +34,11 @@ const PERSON_TYPES = ["관리자", "인력"];
 const OPTIONAL_RATE_TYPES = ["자재"];
 // 금액과 업체명만 입력하는 항목 (수량·규격·단가 칸 없음).
 const AMOUNT_ONLY_TYPES = ["운반비"];
+// 일일 입력에서 항목별 칸 너비 (globals.css의 .wi-w-* 참고)
+const FIELD_WIDTH: Record<string, Record<string, string>> = {
+  자재: { qty: "wi-w-sm", unit: "wi-w-sm", rate: "wi-w-md", amount: "wi-w-lg" },
+  운반비: { amount: "wi-w-xl", vendor: "wi-w-xxl" },
+};
 
 function autoCalcAmount(type: string, rate: number) {
   return RATE_TYPES.includes(type) || (OPTIONAL_RATE_TYPES.includes(type) && rate > 0);
@@ -1475,8 +1480,9 @@ export default function ProjectSheet({
                           ) : (
                             <>
                               {(() => {
+                                const w = (key: string) => FIELD_WIDTH[r.type]?.[key] || "";
                                 const unitField = (
-                                  <label className="wi-field" key="unit">
+                                  <label className={`wi-field ${w("unit")}`} key="unit">
                                     <span>규격/단위</span>
                                     <input
                                       type="text"
@@ -1487,7 +1493,7 @@ export default function ProjectSheet({
                                   </label>
                                 );
                                 const qtyField = (
-                                  <label className="wi-field" key="qty">
+                                  <label className={`wi-field ${w("qty")}`} key="qty">
                                     <span>수량</span>
                                     <input
                                       type="text"
@@ -1500,7 +1506,7 @@ export default function ProjectSheet({
                                 );
                                 const rateField =
                                   RATE_TYPES.includes(r.type) || OPTIONAL_RATE_TYPES.includes(r.type) ? (
-                                    <label className="wi-field" key="rate">
+                                    <label className={`wi-field ${w("rate")}`} key="rate">
                                       <span>단가</span>
                                       <input
                                         type="text"
@@ -1514,7 +1520,7 @@ export default function ProjectSheet({
                                     </label>
                                   ) : null;
                                 const amountField = (
-                                  <label className="wi-field" key="amount">
+                                  <label className={`wi-field ${w("amount")}`} key="amount">
                                     <span>금액</span>
                                     <input
                                       type="text"
@@ -1528,7 +1534,7 @@ export default function ProjectSheet({
                                   </label>
                                 );
                                 const vendorField = VENDOR_TYPES.includes(r.type) ? (
-                                  <label className="wi-field wi-field-wide" key="vendor">
+                                  <label className={`wi-field wi-field-wide ${w("vendor")}`} key="vendor">
                                     <span>업체명</span>
                                     <input
                                       type="text"
@@ -1546,10 +1552,11 @@ export default function ProjectSheet({
                               })()}
                               {selectableWorkItems.length > 0 && (
                                 <select
+                                  className={AMOUNT_ONLY_TYPES.includes(r.type) ? "wi-workitem-sm" : undefined}
                                   value={r.workItemId}
                                   onChange={(e) => updateDailyRow(r._key, "workItemId", e.target.value)}
                                 >
-                                  <option value="">공종 선택안함</option>
+                                  <option value="">{AMOUNT_ONLY_TYPES.includes(r.type) ? "공종" : "공종 선택안함"}</option>
                                   {selectableWorkItems.map((w) => (
                                     <option key={w.id} value={w.id}>
                                       {w.name}
