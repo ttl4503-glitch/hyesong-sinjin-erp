@@ -33,6 +33,10 @@ export default function DailyReportPage() {
   const [loading, setLoading] = useState(true);
   const [month, setMonth] = useState(todayStr().slice(0, 7));
   const [openDates, setOpenDates] = useState<Record<string, boolean>>({});
+  // 날짜·현장·항목(인력/장비 등) 단위로 펼친 상세 목록
+  const [openTypes, setOpenTypes] = useState<Record<string, boolean>>({});
+  const [receiptImage, setReceiptImage] = useState<string | null>(null);
+  const [receiptBusyId, setReceiptBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user.isAdmin) {
@@ -73,6 +77,22 @@ export default function DailyReportPage() {
 
   function toggleDate(d: string) {
     setOpenDates((prev) => ({ ...prev, [d]: !prev[d] }));
+  }
+
+  function toggleType(key: string) {
+    setOpenTypes((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
+  async function showReceipt(logId: string) {
+    setReceiptBusyId(logId);
+    try {
+      const { imageData } = await api.getReceipt(logId);
+      setReceiptImage(imageData);
+    } catch {
+      alert("사진을 불러오지 못했어요.");
+    } finally {
+      setReceiptBusyId(null);
+    }
   }
 
   if (loading) {
@@ -127,7 +147,7 @@ export default function DailyReportPage() {
           />
         </div>
         <div style={{ fontSize: 12.5, color: "#8a8371", margin: "0 0 14px" }}>
-          이 달에 실제로 투입 기록이 있는 날짜만 폴더로 모아서 보여드려요. 날짜를 눌러 펼치면 그날 투입된 현장 목록이 나와요.
+          이 달에 실제로 투입 기록이 있는 날짜만 폴더로 모아서 보여드려요. 날짜를 눌러 펼치면 그날 투입된 현장 목록이 나오고, 인력·장비 같은 항목을 누르면 자세한 내용이 나와요.
         </div>
 
         {byDate.length === 0 ? (
@@ -174,12 +194,101 @@ export default function DailyReportPage() {
                             {pe.logs.length}건 · {formatWon(pe.amount)}원
                           </div>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-                            {byType.map((g) => (
-                              <span key={g.type} className={`lg-type ${TYPE_CLASS[g.type] || "misc"}`}>
-                                {g.type} {g.logs.length}
-                              </span>
-                            ))}
+                            {byType.map((g) => {
+                              const key = `${d.date}|${pe.projectId}|${g.type}`;
+                              const opened = !!openTypes[key];
+                              return (
+                                <span
+                                  key={g.type}
+                                  className={`lg-type ${TYPE_CLASS[g.type] || "misc"}`}
+                                  style={{ cursor: "pointer", outline: opened ? "2px solid var(--ink)" : "none" }}
+                                  onClick={() => toggleType(key)}
+                                >
+                                  {g.type} {g.logs.length} {opened ? "▾" : "▸"}
+                                </span>
+                              );
+                            })}
                           </div>
+                          {byType
+                            .filter((g) => openTypes[`${d.date}|${pe.projectId}|${g.type}`])
+                            .map((g) => {
+                              const total = g.logs.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+                              return (
+                                <div
+                                  key={g.type}
+                                  style={{
+                                    marginTop: 8,
+                                    border: "1px solid var(--line)",
+                                    borderRadius: 6,
+                                    background: "#fff",
+                                    padding: "6px 10px",
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
+                                      fontSize: 12,
+                                      fontWeight: 700,
+                                      padding: "2px 0 6px",
+                                      borderBottom: "1px solid var(--line)",
+                                    }}
+                                  >
+                                    <span>{g.type} 상세</span>
+                                    <span>{formatWon(total)}원</span>
+                                  </div>
+                                  {g.logs.map((l) => {
+                                    // 인력·관리자: 이름 · 직종 / 장비: 장비명 · 운전자
+                                    const title = [l.name, l.jobType].filter(Boolean).join(" · ");
+                                    const parts = [
+                                      l.qty ? `${l.qty}${l.unit || ""}` : "",
+                                      l.rate ? `단가 ${formatWon(l.rate)}원` : "",
+                                    ].filter(Boolean);
+                                    const showTax = ["장비", "자재", "운반비", "외주비", "잡자재"].includes(l.type);
+                                    return (
+                                      <div
+                                        key={l.id}
+                                        style={{
+                                          display: "flex",
+                                          alignItems: "flex-start",
+                                          gap: 8,
+                                          padding: "6px 0",
+                                          borderBottom: "1px dashed var(--line)",
+                                          fontSize: 12,
+                                        }}
+                                      >
+                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                          <div style={{ fontWeight: 600 }}>
+                                            {title || "-"}
+                                            {showTax && (
+                                              <span className={`tax-badge ${l.taxInvoice ? "issued" : "pending"}`}>
+                                                {l.taxInvoice ? "계산서 발행" : "계산서 미발행"}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div style={{ color: "#6b6455", marginTop: 2 }}>
+                                            {[...parts, l.vendor, l.note].filter(Boolean).join(" · ") || "-"}
+                                          </div>
+                                        </div>
+                                        <div style={{ textAlign: "right", flexShrink: 0 }}>
+                                          <div style={{ fontWeight: 700, fontFamily: "var(--mono)" }}>
+                                            {formatWon(l.amount)}원
+                                          </div>
+                                          {l.receipt && (
+                                            <span
+                                              style={{ fontSize: 11, color: "var(--blueprint-light)", cursor: "pointer" }}
+                                              onClick={() => showReceipt(l.id)}
+                                            >
+                                              {receiptBusyId === l.id ? "불러오는 중..." : "📷 사진 보기"}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            })}
                         </div>
                       );
                     })}
@@ -190,6 +299,30 @@ export default function DailyReportPage() {
           })
         )}
       </div>
+
+      {receiptImage && (
+        <div
+          onClick={() => setReceiptImage(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.75)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+            zIndex: 1000,
+          }}
+        >
+          <img
+            src={receiptImage}
+            alt="영수증·세금계산서 사진"
+            style={{ maxWidth: "100%", maxHeight: "85vh", borderRadius: 6, background: "#fff" }}
+          />
+          <div style={{ color: "#fff", fontSize: 13, marginTop: 10 }}>아무 곳이나 누르면 닫혀요</div>
+        </div>
+      )}
     </div>
   );
 }
