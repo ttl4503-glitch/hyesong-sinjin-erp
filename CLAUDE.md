@@ -23,6 +23,7 @@
 - 새 항목 type을 추가하면 서버 라우트(`app/api/projects/[id]/laborlogs/*`의 세금계산서·직종 조건), `lib/dailyReportDoc.ts`, `app/daily-report/page.tsx`, 월별 집계(`app/api/export/monthly`)도 함께 확인.
 - QR 출근·퇴근 화면(`/checkin`)은 로그인 없이 열려야 한다 (`components/AuthProvider.tsx`의 `PUBLIC_PATHS`). 작업자는 ERP 계정이 없음.
 - QR 출역 관리(📱 QR 창): `Project.qrEnabled`(QR 받기), `isFixedSite`(고정 현장=출근+퇴근). 완료된 공사나 QR 받기 꺼짐이면 `/api/checkin`이 403으로 거절.
+- 누적 집계표 인쇄: 공사 상세 머리의 "🖨 누적 인쇄"(← 옆) → `/print/[projectId]/summary/[기준일]`. 공사 시작~기준일 투입 전체를 항목별·월별·인력·장비·자재 등·공종·일자별로 집계.
 - 노무비 신고용 집계(`app/api/export/labor-report`)는 **인력만** (관리자 제외 — 사용자 결정).
 - 단가 자동 불러오기(`getKnownNames` in `lib/erp.ts`)는 마지막으로 저장(입력·수정)한 기록 기준 (`updatedAt`).
 

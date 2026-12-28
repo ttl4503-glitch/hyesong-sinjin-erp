@@ -806,6 +806,10 @@ export default function ProjectSheet({
     ])
   ).sort((a, b) => b.localeCompare(a));
 
+  // 누적 집계 인쇄 기준일: 진행중이면 오늘, 완료된 공사면 마지막 투입일(없으면 오늘)
+  const lastLogDate = (project?.laborLogs || []).reduce((m, l) => ((l.date || "") > m ? l.date || "" : m), "");
+  const summaryDefaultDate = project?.completed && lastLogDate ? lastLogDate : todayStr();
+
   const groupedByMonth = Object.values(
     groupedByDate.reduce<Record<string, { month: string; dates: typeof groupedByDate; amount: number }>>(
       (acc, d) => {
@@ -861,14 +865,38 @@ export default function ProjectSheet({
               </button>
             )}
           </div>
-          <button
-            type="button"
-            className="btn-ghost"
-            style={{ width: 130, flex: "0 0 auto", padding: "6px 10px", fontSize: 13, marginTop: 0 }}
-            onClick={onClose}
-          >
-            ←
-          </button>
+          <div style={{ display: "flex", gap: 6, flex: "0 0 auto" }}>
+            {isEdit && project && (
+              <a
+                href={`/print/${project.id}/summary/${encodeURIComponent(summaryDefaultDate)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost"
+                title="공사 시작부터 기준일까지 누적 집계표 인쇄"
+                style={{
+                  width: "auto",
+                  flex: "0 0 auto",
+                  padding: "6px 10px",
+                  fontSize: 13,
+                  marginTop: 0,
+                  textDecoration: "none",
+                  whiteSpace: "nowrap",
+                  display: "inline-flex",
+                  alignItems: "center",
+                }}
+              >
+                🖨 누적 인쇄
+              </a>
+            )}
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ width: isEdit ? 64 : 130, flex: "0 0 auto", padding: "6px 10px", fontSize: 13, marginTop: 0 }}
+              onClick={onClose}
+            >
+              ←
+            </button>
+          </div>
         </div>
 
         {error && <div className="login-error">{error}</div>}
