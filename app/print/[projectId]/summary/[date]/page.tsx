@@ -239,6 +239,20 @@ export default function PrintSummaryPage() {
       `}</style>
 
       <div className="print-toolbar">
+        <button
+          className="ghost"
+          style={{ marginRight: "auto" }}
+          onClick={() => {
+            // 새 창으로 열렸으면 창을 닫고, 닫히지 않으면 첫 화면으로
+            if (window.history.length > 1) router.back();
+            else {
+              window.close();
+              setTimeout(() => (window.location.href = "/"), 200);
+            }
+          }}
+        >
+          ← 되돌아가기
+        </button>
         <span>기준일</span>
         <input type="date" value={pickDate} onChange={(e) => setPickDate(e.target.value)} />
         <button
