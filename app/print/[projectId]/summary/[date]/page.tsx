@@ -106,19 +106,20 @@ export default function PrintSummaryPage() {
 
     const equips = groupBy(
       logs.filter((l) => l.type === "장비"),
-      (l) => `${l.name}||${l.vendor || ""}`
+      // 운전자 기준 집계 (업체명 유무와 상관없이). 운전자가 비어 있으면 장비명으로 묶음
+      (l) => ((l.jobType || "").trim() ? `d||${(l.jobType || "").trim()}` : `n||${l.name}`)
     )
       .map((ls) => ({
-        name: ls[0].name,
-        driver: Array.from(new Set(ls.map((l) => l.jobType).filter(Boolean))).join(", "),
-        vendor: ls[0].vendor || "",
+        name: Array.from(new Set(ls.map((l) => l.name).filter(Boolean))).join(", "),
+        driver: (ls[0].jobType || "").trim() || "(운전자 미입력)",
+        vendor: Array.from(new Set(ls.map((l) => (l.vendor || "").trim()).filter(Boolean))).join(", "),
         // 투입일수 = 공수 합계 (0.5공수 한 날은 0.5일로 계산)
         days: round2(sumQty(ls)),
         rate: rateLabel(ls),
         amount: sum(ls),
         tax: taxLabel(ls),
       }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.driver.localeCompare(b.driver));
 
     const items = groupBy(
       logs.filter((l) => ["자재", "운반비", "외주비", "잡자재"].includes(l.type)),
@@ -409,15 +410,15 @@ export default function PrintSummaryPage() {
         </table>
       )}
 
-      <div className="section-title">4. 장비 집계</div>
+      <div className="section-title">4. 장비 집계 (운전자 기준)</div>
       {data.equips.length === 0 ? (
         <div className="empty">기록 없음</div>
       ) : (
         <table>
           <thead>
             <tr>
-              <th>장비명</th>
               <th>운전자</th>
+              <th>장비명</th>
               <th>업체명</th>
               <th>투입일수</th>
               <th>단가</th>
@@ -427,9 +428,9 @@ export default function PrintSummaryPage() {
           </thead>
           <tbody>
             {data.equips.map((e) => (
-              <tr key={e.name + e.vendor}>
-                <td>{e.name}</td>
+              <tr key={e.driver + e.name}>
                 <td>{e.driver}</td>
+                <td>{e.name}</td>
                 <td>{e.vendor}</td>
                 <td className="num">{e.days}일</td>
                 <td className="num">{e.rate}</td>
