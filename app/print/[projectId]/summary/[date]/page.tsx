@@ -204,7 +204,9 @@ export default function PrintSummaryPage() {
         }
         .print-toolbar {
           display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end;
-          margin-bottom: 16px; font-size: 13px;
+          margin: -24px -28px 16px; padding: 10px 28px; font-size: 13px;
+          position: sticky; top: 0; z-index: 10; background: #fff;
+          border-bottom: 1px solid #ddd; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
         }
         .print-toolbar input { padding: 7px 8px; border: 1px solid #bbb; border-radius: 6px; font-size: 13px; }
         .print-toolbar button {
