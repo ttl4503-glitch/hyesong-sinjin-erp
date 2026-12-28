@@ -22,19 +22,6 @@ const MONTH_COLS: { label: string; types: string[] }[] = [
   { label: "식대·참·잡자재", types: ["식대", "참", "잡자재"] },
 ];
 
-// 월별 표에서 공수를 함께 보여줄 열
-const QTY_COLS = ["관리자", "인력", "장비"];
-
-function MonthCell({ amount, qty, showQty }: { amount: number; qty: number; showQty: boolean }) {
-  if (!amount && !(showQty && qty)) return <>-</>;
-  return (
-    <>
-      {amount ? formatWon(amount) : showQty ? "" : "-"}
-      {showQty && qty ? <div style={{ fontSize: 10, color: "#555" }}>{qty}공수</div> : null}
-    </>
-  );
-}
-
 const sum = (logs: LaborLog[]) => logs.reduce((s, l) => s + (Number(l.amount) || 0), 0);
 const sumQty = (logs: LaborLog[]) => logs.reduce((s, l) => s + (Number(l.qty) || 0), 0);
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -98,8 +85,6 @@ export default function PrintSummaryPage() {
       return {
         month: m,
         cols: MONTH_COLS.map((c) => sum(ls.filter((l) => c.types.includes(l.type)))),
-        // 관리자·인력·장비는 단가 없이 공수만 넣는 경우가 있어 공수도 함께 보여준다
-        qty: MONTH_COLS.map((c) => round2(sumQty(ls.filter((l) => c.types.includes(l.type))))),
         total: sum(ls),
       };
     });
@@ -112,8 +97,8 @@ export default function PrintSummaryPage() {
         type: ls[0].type,
         name: ls[0].name,
         jobType: ls[ls.length - 1].jobType || "",
-        days: new Set(ls.map((l) => l.date)).size,
-        qty: round2(sumQty(ls)),
+        // 출역일수 = 공수 합계 (0.5공수 한 날은 0.5일로 계산)
+        days: round2(sumQty(ls)),
         rate: rateLabel(ls),
         amount: sum(ls),
       }))
@@ -127,8 +112,8 @@ export default function PrintSummaryPage() {
         name: ls[0].name,
         driver: Array.from(new Set(ls.map((l) => l.jobType).filter(Boolean))).join(", "),
         vendor: ls[0].vendor || "",
-        days: new Set(ls.map((l) => l.date)).size,
-        qty: round2(sumQty(ls)),
+        // 투입일수 = 공수 합계 (0.5공수 한 날은 0.5일로 계산)
+        days: round2(sumQty(ls)),
         rate: rateLabel(ls),
         amount: sum(ls),
         tax: taxLabel(ls),
@@ -272,6 +257,7 @@ export default function PrintSummaryPage() {
         {project.completed ? " · 공사 완료" : ""}
       </div>
 
+      {/* 왼쪽 열: 회사 → 착공일 → 준공일 → 작업일수, 오른쪽 열: 계약금액 → 누적 투입비 → 잔액 → 투입률 (위에서 아래로) */}
       <table className="meta-table">
         <tbody>
           <tr>
@@ -287,27 +273,25 @@ export default function PrintSummaryPage() {
           <tr>
             <td className="label">착공일</td>
             <td>{fmtDate(project.startDate)}</td>
-            <td className="label">준공(예정)일</td>
-            <td>{fmtDate(project.endDate)}</td>
-          </tr>
-          <tr>
-            <td className="label">작업일수</td>
-            <td>{data.workDays}일 (투입 기록이 있는 날)</td>
             <td className="label">누적 투입비</td>
             <td className="num" style={{ fontWeight: 700 }}>
               {formatWon(data.total)}원
             </td>
           </tr>
-          {contract > 0 && (
-            <tr>
-              <td className="label">투입률</td>
-              <td className="num" style={{ textAlign: "left", fontWeight: 700 }}>
-                {data.progressPct}% (계약금액 대비)
-              </td>
-              <td className="label">잔액</td>
-              <td className="num">{formatWon(data.remaining)}원</td>
-            </tr>
-          )}
+          <tr>
+            <td className="label">준공(예정)일</td>
+            <td>{fmtDate(project.endDate)}</td>
+            <td className="label">잔액</td>
+            <td className="num">{contract > 0 ? `${formatWon(data.remaining)}원` : "-"}</td>
+          </tr>
+          <tr>
+            <td className="label">작업일수</td>
+            <td>{data.workDays}일 (투입 기록이 있는 날)</td>
+            <td className="label">투입률</td>
+            <td className="num" style={{ fontWeight: 700 }}>
+              {contract > 0 ? `${data.progressPct}%` : "-"}
+            </td>
+          </tr>
         </tbody>
       </table>
 
@@ -350,7 +334,7 @@ export default function PrintSummaryPage() {
 
       {data.months.length > 0 && (
         <>
-          <div className="section-title">2. 월별 집계 (금액 원 · 관리자/인력/장비는 공수 함께 표시)</div>
+          <div className="section-title">2. 월별 집계 (원)</div>
           <table>
             <thead>
               <tr>
@@ -367,7 +351,7 @@ export default function PrintSummaryPage() {
                   <td>{m.month}</td>
                   {m.cols.map((v, i) => (
                     <td key={i} className="num">
-                      <MonthCell amount={v} qty={m.qty[i]} showQty={QTY_COLS.includes(MONTH_COLS[i].label)} />
+                      {v ? formatWon(v) : "-"}
                     </td>
                   ))}
                   <td className="num" style={{ fontWeight: 700 }}>
@@ -379,11 +363,7 @@ export default function PrintSummaryPage() {
                 <td>합계</td>
                 {MONTH_COLS.map((c, i) => (
                   <td key={i} className="num">
-                    <MonthCell
-                      amount={data.months.reduce((s, m) => s + m.cols[i], 0)}
-                      qty={round2(data.months.reduce((s, m) => s + m.qty[i], 0))}
-                      showQty={QTY_COLS.includes(MONTH_COLS[i].label)}
-                    />
+                    {formatWon(data.months.reduce((s, m) => s + m.cols[i], 0))}
                   </td>
                 ))}
                 <td className="num">{formatWon(data.total)}</td>
@@ -404,7 +384,6 @@ export default function PrintSummaryPage() {
               <th>성명</th>
               <th>직종</th>
               <th>출역일수</th>
-              <th>총 공수</th>
               <th>단가</th>
               <th>금액(원)</th>
             </tr>
@@ -416,14 +395,13 @@ export default function PrintSummaryPage() {
                 <td>{p.name}</td>
                 <td>{p.jobType}</td>
                 <td className="num">{p.days}일</td>
-                <td className="num">{p.qty}</td>
                 <td className="num">{p.rate}</td>
                 <td className="num">{formatWon(p.amount)}</td>
               </tr>
             ))}
             <tr className="total">
-              <td colSpan={4}>합계</td>
-              <td className="num">{round2(data.persons.reduce((s, p) => s + p.qty, 0))}</td>
+              <td colSpan={3}>합계</td>
+              <td className="num">{round2(data.persons.reduce((s, p) => s + p.days, 0))}일</td>
               <td />
               <td className="num">{formatWon(data.persons.reduce((s, p) => s + p.amount, 0))}</td>
             </tr>
@@ -442,7 +420,6 @@ export default function PrintSummaryPage() {
               <th>운전자</th>
               <th>업체명</th>
               <th>투입일수</th>
-              <th>총 공수</th>
               <th>단가</th>
               <th>금액(원)</th>
               <th>세금계산서</th>
@@ -455,15 +432,14 @@ export default function PrintSummaryPage() {
                 <td>{e.driver}</td>
                 <td>{e.vendor}</td>
                 <td className="num">{e.days}일</td>
-                <td className="num">{e.qty}</td>
                 <td className="num">{e.rate}</td>
                 <td className="num">{formatWon(e.amount)}</td>
                 <td>{e.tax}</td>
               </tr>
             ))}
             <tr className="total">
-              <td colSpan={4}>합계</td>
-              <td className="num">{round2(data.equips.reduce((s, e) => s + e.qty, 0))}</td>
+              <td colSpan={3}>합계</td>
+              <td className="num">{round2(data.equips.reduce((s, e) => s + e.days, 0))}일</td>
               <td />
               <td className="num">{formatWon(data.equips.reduce((s, e) => s + e.amount, 0))}</td>
               <td />
