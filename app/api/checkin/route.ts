@@ -45,13 +45,13 @@ export async function POST(req: NextRequest) {
   const site = String(body.site || "");
   const name = String(body.name || "").trim();
   const date = String(body.date || "").trim();
-  const type = body.type === "장비" ? "장비" : "인력";
+  const pickedType = body.type === "장비" ? "장비" : "인력";
   const action = body.action === "checkout" ? "checkout" : "checkin";
 
   if (!site) return NextResponse.json({ error: "현장 정보가 없어요." }, { status: 400 });
   if (!name) {
     return NextResponse.json(
-      { error: type === "장비" ? "장비명을 입력해주세요." : "이름을 선택해주세요." },
+      { error: pickedType === "장비" ? "장비명을 입력해주세요." : "이름을 선택해주세요." },
       { status: 400 }
     );
   }
@@ -66,9 +66,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: CLOSED_MESSAGE }, { status: 403 });
   }
 
-  // 오늘 이 현장에서 같은 이름(사람/장비)·같은 유형의 QR 기록이 이미 있는지
+  // 사람은 QR 화면에서 '인력'만 고를 수 있으므로, 그 사람의 가장 최근 기록이 관리자면
+  // 관리자로 저장한다 (일일 입력에서 한 번 관리자로 넣으면 이후 QR도 관리자로 집계).
+  let type: string = pickedType;
+  if (pickedType === "인력") {
+    const lastPerson = await prisma.laborLog.findFirst({
+      where: { name, type: { in: ["관리자", "인력"] }, deletedAt: null },
+      orderBy: [{ updatedAt: "desc" }, { date: "desc" }],
+      select: { type: true },
+    });
+    if (lastPerson?.type === "관리자") type = "관리자";
+  }
+  const typeLabel = pickedType; // 화면에 돌려주는 값은 기존처럼 인력/장비
+
+  // 오늘 이 현장에서 같은 이름(사람/장비)의 QR 기록이 이미 있는지 (사람은 관리자·인력 모두 확인)
   const existing = await prisma.laborLog.findFirst({
-    where: { projectId: site, date, name, type, source: "qr" },
+    where: {
+      projectId: site,
+      date,
+      name,
+      type: pickedType === "인력" ? { in: ["관리자", "인력"] } : pickedType,
+      source: "qr",
+    },
   });
 
   if (action === "checkout") {
@@ -79,7 +98,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "오늘 출근 기록이 없어요. 먼저 출근을 눌러주세요." }, { status: 400 });
     }
     if (existing.checkOutAt) {
-      return NextResponse.json({ status: "already", name, type, siteName: project.name });
+      return NextResponse.json({ status: "already", name, type: typeLabel, siteName: project.name });
     }
     // 퇴근 시각 기준(한국시간) 오후 1시 이전이면 0.5공수, 그 이후면 1공수로 확정
     const now = new Date();
@@ -89,11 +108,11 @@ export async function POST(req: NextRequest) {
       where: { id: existing.id },
       data: { checkOutAt: now, qty, amount: qty * existing.rate },
     });
-    return NextResponse.json({ status: "checkout", name, type, siteName: project.name, qty });
+    return NextResponse.json({ status: "checkout", name, type: typeLabel, siteName: project.name, qty });
   }
 
   if (existing) {
-    return NextResponse.json({ status: "already", name, type, siteName: project.name });
+    return NextResponse.json({ status: "already", name, type: typeLabel, siteName: project.name });
   }
 
   // 같은 이름·유형의 최근 기록에서 직종·단가 자동 채움
@@ -122,5 +141,5 @@ export async function POST(req: NextRequest) {
   });
   void log;
 
-  return NextResponse.json({ status: "checkin", name, type, siteName: project.name });
+  return NextResponse.json({ status: "checkin", name, type: typeLabel, siteName: project.name });
 }

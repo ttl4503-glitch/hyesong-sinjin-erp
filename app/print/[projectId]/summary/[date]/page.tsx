@@ -22,6 +22,19 @@ const MONTH_COLS: { label: string; types: string[] }[] = [
   { label: "식대·참·잡자재", types: ["식대", "참", "잡자재"] },
 ];
 
+// 월별 표에서 공수를 함께 보여줄 열
+const QTY_COLS = ["관리자", "인력", "장비"];
+
+function MonthCell({ amount, qty, showQty }: { amount: number; qty: number; showQty: boolean }) {
+  if (!amount && !(showQty && qty)) return <>-</>;
+  return (
+    <>
+      {amount ? formatWon(amount) : showQty ? "" : "-"}
+      {showQty && qty ? <div style={{ fontSize: 10, color: "#555" }}>{qty}공수</div> : null}
+    </>
+  );
+}
+
 const sum = (logs: LaborLog[]) => logs.reduce((s, l) => s + (Number(l.amount) || 0), 0);
 const sumQty = (logs: LaborLog[]) => logs.reduce((s, l) => s + (Number(l.qty) || 0), 0);
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -85,6 +98,8 @@ export default function PrintSummaryPage() {
       return {
         month: m,
         cols: MONTH_COLS.map((c) => sum(ls.filter((l) => c.types.includes(l.type)))),
+        // 관리자·인력·장비는 단가 없이 공수만 넣는 경우가 있어 공수도 함께 보여준다
+        qty: MONTH_COLS.map((c) => round2(sumQty(ls.filter((l) => c.types.includes(l.type))))),
         total: sum(ls),
       };
     });
@@ -335,7 +350,7 @@ export default function PrintSummaryPage() {
 
       {data.months.length > 0 && (
         <>
-          <div className="section-title">2. 월별 집계 (원)</div>
+          <div className="section-title">2. 월별 집계 (금액 원 · 관리자/인력/장비는 공수 함께 표시)</div>
           <table>
             <thead>
               <tr>
@@ -352,7 +367,7 @@ export default function PrintSummaryPage() {
                   <td>{m.month}</td>
                   {m.cols.map((v, i) => (
                     <td key={i} className="num">
-                      {v ? formatWon(v) : "-"}
+                      <MonthCell amount={v} qty={m.qty[i]} showQty={QTY_COLS.includes(MONTH_COLS[i].label)} />
                     </td>
                   ))}
                   <td className="num" style={{ fontWeight: 700 }}>
@@ -364,7 +379,11 @@ export default function PrintSummaryPage() {
                 <td>합계</td>
                 {MONTH_COLS.map((c, i) => (
                   <td key={i} className="num">
-                    {formatWon(data.months.reduce((s, m) => s + m.cols[i], 0))}
+                    <MonthCell
+                      amount={data.months.reduce((s, m) => s + m.cols[i], 0)}
+                      qty={round2(data.months.reduce((s, m) => s + m.qty[i], 0))}
+                      showQty={QTY_COLS.includes(MONTH_COLS[i].label)}
+                    />
                   </td>
                 ))}
                 <td className="num">{formatWon(data.total)}</td>
